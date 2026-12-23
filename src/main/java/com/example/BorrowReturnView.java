@@ -2,7 +2,6 @@
 package com.example;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
@@ -17,70 +16,141 @@ import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.router.Route;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 @Route("borrow-return")
 public class BorrowReturnView extends VerticalLayout {
 
-    private final List<BorrowRecord> records = new ArrayList<>();
+    private final BorrowService borrowService;
+    private final LibrarySettingsService settingsService;
 
-    private final Grid<BorrowRecord> grid =
-            new Grid<>(BorrowRecord.class, false);
+    private final Grid<Borrow> grid = new Grid<>(Borrow.class, false);
 
-    private final H2 totalLabel = new H2();
-    private final H2 borrowedLabel = new H2();
-    private final H2 returnedLabel = new H2();
-    private final H2 overdueLabel = new H2();
+    private final H2 totalLabel = new H2("0");
+    private final H2 borrowedLabel = new H2("0");
+    private final H2 returnedLabel = new H2("0");
+    private final H2 overdueLabel = new H2("0");
 
     private final TextField searchField = new TextField();
 
-    public BorrowReturnView() {
+    private String language = "English";
+    private String accentColor = "#F47321";
+    private boolean darkTheme = false;
+
+    public BorrowReturnView(
+            BorrowService borrowService,
+            LibrarySettingsService settingsService) {
+
+        this.borrowService = borrowService;
+        this.settingsService = settingsService;
+
+        loadSettings();
+        applyAppearance();
 
         setSizeFull();
         setPadding(true);
         setSpacing(true);
 
+        searchField.setPlaceholder(
+                t("Search by book or member...", "جست‌وجو بر اساس کتاب یا عضو...")
+        );
+        searchField.setWidth("350px");
+        searchField.setClearButtonVisible(true);
+        searchField.addValueChangeListener(event -> refreshGrid());
+
+        createGrid();
+
+        add(
+                createHeader(),
+                createSubtitle(),
+                createStatistics(),
+                searchField,
+                grid
+        );
+
+        setFlexGrow(1, grid);
+
+        refreshGrid();
+    }
+
+    private void loadSettings() {
+
+        List<LibrarySettings> settings = settingsService.getAllSettings();
+
+        if (!settings.isEmpty()) {
+
+            LibrarySettings current = settings.get(0);
+
+            if (current.getLanguage() != null) {
+                language = current.getLanguage();
+            }
+
+            if (current.getTheme() != null) {
+                darkTheme = current.getTheme().equalsIgnoreCase("Dark");
+            }
+
+            if (current.getAccentColor() != null
+                    && !current.getAccentColor().isBlank()) {
+                accentColor = current.getAccentColor();
+            }
+        }
+    }
+
+    private String t(String english, String dari) {
+        if (language.equalsIgnoreCase("Dari")
+                || language.equalsIgnoreCase("فارسی")) {
+            return dari;
+        }
+        return english;
+    }
+
+    private void applyAppearance() {
+
+        String background = darkTheme ? "#0F172A" : "#FFEEB3";
+        String textColor = darkTheme ? "#F8FAFC" : "#26384A";
+        String cardBackground = darkTheme ? "#1E293B" : "#FFFFFF";
+        String borderColor = darkTheme ? "#334155" : "#B4D7CD";
+
         getStyle()
-                .set("background", "#FFEEB3")
+                .set("background", background)
+                .set("color", textColor)
                 .set("padding", "30px")
                 .set("font-family", "Arial")
                 .set("overflow", "auto");
 
-        // HEADER
+        grid.getStyle()
+                .set("background", cardBackground)
+                .set("color", textColor)
+                .set("border", "1px solid " + borderColor)
+                .set("border-radius", "12px");
 
-        H1 title = new H1("Borrow & Return");
+        totalLabel.getStyle().set("color", accentColor);
+        borrowedLabel.getStyle().set("color", accentColor);
+        returnedLabel.getStyle().set("color", accentColor);
+        overdueLabel.getStyle().set("color", accentColor);
+    }
+
+    private HorizontalLayout createHeader() {
+
+        H1 title = new H1(t("Borrow & Return", "امانت و بازگشت"));
 
         title.getStyle()
-                .set("color", "#26384A")
+                .set("color", darkTheme ? "#F8FAFC" : "#26384A")
                 .set("font-size", "30px")
                 .set("margin", "0");
 
-        Paragraph subtitle = new Paragraph(
-                "Manage borrowed books and returned books."
-        );
-
-        subtitle.getStyle()
-                .set("color", "#64748B");
-
-        Button backButton = new Button("← Dashboard");
+        Button backButton = new Button(t("← Dashboard", "← داشبورد"));
 
         backButton.addClickListener(event ->
                 getUI().ifPresent(ui -> ui.navigate(""))
         );
 
-        Button borrowButton = new Button("+ Borrow Book");
-
-        borrowButton.getStyle()
-                .set("background", "#F47321")
-                .set("color", "white")
-                .set("border", "none")
-                .set("border-radius", "8px")
-                .set("padding", "12px 20px");
-
-        borrowButton.addClickListener(event ->
-                openBorrowDialog()
+        Button borrowButton = new Button(
+                t("+ Borrow Book", "+ امانت دادن کتاب")
         );
+
+        styleButton(borrowButton);
+        borrowButton.addClickListener(event -> openBorrowDialog());
 
         HorizontalLayout header =
                 new HorizontalLayout(backButton, title, borrowButton);
@@ -89,77 +159,118 @@ public class BorrowReturnView extends VerticalLayout {
         header.setAlignItems(Alignment.CENTER);
         header.expand(title);
 
-        // STATISTICS
+        return header;
+    }
+
+    private Paragraph createSubtitle() {
+
+        Paragraph subtitle = new Paragraph(
+                t(
+                        "Manage borrowed books and returned books.",
+                        "کتاب‌های امانت‌داده‌شده و بازگشت‌شده را مدیریت کنید."
+                )
+        );
+
+        subtitle.getStyle()
+                .set("color", darkTheme ? "#CBD5E1" : "#64748B");
+
+        return subtitle;
+    }
+
+    private HorizontalLayout createStatistics() {
 
         HorizontalLayout statistics = new HorizontalLayout(
-                createStatCard("Total Records", totalLabel, "#8EA8C3"),
-                createStatCard("Borrowed", borrowedLabel, "#F47321"),
-                createStatCard("Returned", returnedLabel, "#B4D7CD"),
-                createStatCard("Overdue", overdueLabel, "#E6A0A0")
+                createStatCard(t("Total Records", "مجموع سوابق"), totalLabel, "#8EA8C3"),
+                createStatCard(t("Borrowed", "امانت‌داده‌شده"), borrowedLabel, accentColor),
+                createStatCard(t("Returned", "بازگشت‌شده"), returnedLabel, "#B4D7CD"),
+                createStatCard(t("Overdue", "با تأخیر"), overdueLabel, "#E6A0A0")
         );
 
         statistics.setWidthFull();
-        statistics.setSpacing(true);
 
-        // SEARCH
+        return statistics;
+    }
 
-        searchField.setPlaceholder("Search by book or member...");
-        searchField.setWidth("350px");
-        searchField.setClearButtonVisible(true);
+    private VerticalLayout createStatCard(
+            String title, H2 value, String color) {
 
-        searchField.addValueChangeListener(event ->
-                refreshGrid()
-        );
+        Paragraph heading = new Paragraph(title);
 
-        // GRID
+        heading.getStyle()
+                .set("color", darkTheme ? "#CBD5E1" : "#64748B")
+                .set("font-size", "14px");
 
-        grid.addColumn(BorrowRecord::getBookTitle)
-                .setHeader("Book")
+        value.getStyle()
+                .set("color", accentColor)
+                .set("font-size", "28px")
+                .set("margin", "5px 0");
+
+        VerticalLayout card = new VerticalLayout(heading, value);
+
+        card.setPadding(true);
+        card.setSpacing(false);
+        card.setFlexGrow(1);
+
+        card.getStyle()
+                .set("background", darkTheme ? "#1E293B" : "white")
+                .set("border", "1px solid " + color)
+                .set("border-radius", "12px")
+                .set("padding", "18px");
+
+        return card;
+    }
+
+    private void createGrid() {
+
+        grid.addColumn(Borrow::getBookTitle)
+                .setHeader(t("Book", "کتاب"))
                 .setAutoWidth(true);
 
-        grid.addColumn(BorrowRecord::getMemberName)
-                .setHeader("Member")
+        grid.addColumn(Borrow::getMemberName)
+                .setHeader(t("Member", "عضو"))
                 .setAutoWidth(true);
 
-        grid.addColumn(BorrowRecord::getBorrowDate)
-                .setHeader("Borrow Date")
+        grid.addColumn(Borrow::getBorrowDate)
+                .setHeader(t("Borrow Date", "تاریخ امانت"))
                 .setAutoWidth(true);
 
-        grid.addColumn(BorrowRecord::getDueDate)
-                .setHeader("Due Date")
+        grid.addColumn(Borrow::getDueDate)
+                .setHeader(t("Due Date", "تاریخ بازگشت"))
                 .setAutoWidth(true);
 
-        grid.addColumn(BorrowRecord::getReturnDate)
-                .setHeader("Return Date")
+        grid.addColumn(Borrow::getReturnDate)
+                .setHeader(t("Return Date", "تاریخ بازگشت واقعی"))
                 .setAutoWidth(true);
 
         grid.addColumn(new ComponentRenderer<>(record -> {
 
-            Paragraph status = new Paragraph(record.getStatus());
+            Paragraph status = new Paragraph(
+                    getTranslatedStatus(record.getStatus())
+            );
+
+            String statusBackground =
+                    "Returned".equals(record.getStatus()) ? "#B4D7CD"
+                    : "Overdue".equals(record.getStatus()) ? "#F5C6C6"
+                    : "#FFEEB3";
 
             status.getStyle()
                     .set("padding", "5px 12px")
                     .set("border-radius", "20px")
                     .set("font-size", "12px")
                     .set("font-weight", "bold")
-                    .set("background",
-                            record.getStatus().equals("Returned")
-                                    ? "#B4D7CD"
-                                    : record.getStatus().equals("Overdue")
-                                    ? "#F5C6C6"
-                                    : "#FFEEB3")
+                    .set("background", statusBackground)
                     .set("color", "#26384A");
 
             return status;
 
-        })).setHeader("Status").setAutoWidth(true);
+        })).setHeader(t("Status", "وضعیت")).setAutoWidth(true);
 
-        grid.addColumn(new ComponentRenderer<>(record -> {
+        grid.addComponentColumn(record -> {
 
-            Button returnButton = new Button("Return");
+            Button returnButton = new Button(t("Return", "بازگرداندن"));
 
             returnButton.setEnabled(
-                    !record.getStatus().equals("Returned")
+                    !"Returned".equals(record.getStatus())
             );
 
             returnButton.getStyle()
@@ -168,94 +279,57 @@ public class BorrowReturnView extends VerticalLayout {
                     .set("border", "none")
                     .set("border-radius", "7px");
 
-            returnButton.addClickListener(event ->
-                    returnBook(record)
-            );
+            returnButton.addClickListener(event -> returnBook(record));
 
             return returnButton;
 
-        })).setHeader("Action").setAutoWidth(true);
+        }).setHeader(t("Action", "عملیات")).setAutoWidth(true);
 
         grid.setWidthFull();
-
-        add(
-                header,
-                subtitle,
-                statistics,
-                searchField,
-                grid
-        );
-
-        loadSampleData();
-        refreshGrid();
     }
 
-    // STATISTICS CARD
+    private String getTranslatedStatus(String status) {
 
-    private VerticalLayout createStatCard(
-            String title,
-            H2 value,
-            String color) {
+        if ("Returned".equals(status)) {
+            return t("Returned", "بازگشت‌شده");
+        }
 
-        Paragraph heading = new Paragraph(title);
+        if ("Overdue".equals(status)) {
+            return t("Overdue", "با تأخیر");
+        }
 
-        heading.getStyle()
-                .set("color", "#64748B")
-                .set("font-size", "14px");
-
-        value.getStyle()
-                .set("color", "#26384A")
-                .set("font-size", "28px")
-                .set("margin", "5px 0");
-
-        VerticalLayout card = new VerticalLayout(
-                heading,
-                value
-        );
-
-        card.setPadding(true);
-        card.setSpacing(false);
-        card.setFlexGrow(1);
-
-        card.getStyle()
-                .set("background", "white")
-                .set("border", "1px solid " + color)
-                .set("border-radius", "12px")
-                .set("padding", "18px");
-
-        return card;
+        return t("Borrowed", "امانت‌داده‌شده");
     }
-
-    // BORROW DIALOG
 
     private void openBorrowDialog() {
 
         Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(t("Borrow a Book", "امانت دادن کتاب"));
 
-        dialog.setHeaderTitle("Borrow a Book");
-
-        TextField bookField = new TextField("Book Title");
+        TextField bookField = new TextField(t("Book Title", "عنوان کتاب"));
         bookField.setWidthFull();
 
-        TextField memberField = new TextField("Member Name");
+        TextField memberField = new TextField(t("Member Name", "نام عضو"));
         memberField.setWidthFull();
 
-        DatePicker borrowDate = new DatePicker("Borrow Date");
+        DatePicker borrowDate = new DatePicker(
+                t("Borrow Date", "تاریخ امانت")
+        );
+
         borrowDate.setValue(LocalDate.now());
         borrowDate.setWidthFull();
 
-        DatePicker dueDate = new DatePicker("Due Date");
+        DatePicker dueDate = new DatePicker(
+                t("Due Date", "تاریخ بازگشت")
+        );
+
         dueDate.setValue(LocalDate.now().plusDays(14));
         dueDate.setWidthFull();
 
-        Button saveButton = new Button("Save Borrow");
+        Button saveButton = new Button(t("Save Borrow", "ثبت امانت"));
+        styleButton(saveButton);
 
-        saveButton.getStyle()
-                .set("background", "#F47321")
-                .set("color", "white");
-
-        Button cancelButton = new Button("Cancel");
-
+        Button cancelButton = new Button(t("Cancel", "لغو"));
         cancelButton.addClickListener(event -> dialog.close());
 
         saveButton.addClickListener(event -> {
@@ -265,42 +339,47 @@ public class BorrowReturnView extends VerticalLayout {
                     || borrowDate.isEmpty()
                     || dueDate.isEmpty()) {
 
-                Notification.show("Please complete all fields.");
+                Notification.show(
+                        t("Please complete all fields.", "لطفاً تمام بخش‌ها را تکمیل کنید.")
+                );
                 return;
             }
 
             if (dueDate.getValue().isBefore(borrowDate.getValue())) {
-                Notification.show("Due date cannot be before borrow date.");
+
+                Notification.show(
+                        t(
+                                "Due date cannot be before borrow date.",
+                                "تاریخ بازگشت نمی‌تواند قبل از تاریخ امانت باشد."
+                        )
+                );
                 return;
             }
 
-            BorrowRecord record = new BorrowRecord(
-                    bookField.getValue(),
-                    memberField.getValue(),
+            Borrow borrow = new Borrow(
+                    bookField.getValue().trim(),
+                    memberField.getValue().trim(),
                     borrowDate.getValue(),
                     dueDate.getValue(),
                     null,
                     "Borrowed"
             );
 
-            records.add(record);
+            borrowService.saveBorrow(borrow);
 
             refreshGrid();
-
             dialog.close();
 
-            Notification.show("Book borrowed successfully!");
+            Notification.show(
+                    t("Book borrowed successfully!", "کتاب موفقانه به امانت داده شد!")
+            );
         });
 
         HorizontalLayout buttons =
                 new HorizontalLayout(cancelButton, saveButton);
 
         VerticalLayout form = new VerticalLayout(
-                bookField,
-                memberField,
-                borrowDate,
-                dueDate,
-                buttons
+                bookField, memberField, borrowDate, dueDate, buttons
         );
 
         form.setWidth("350px");
@@ -309,56 +388,63 @@ public class BorrowReturnView extends VerticalLayout {
         dialog.open();
     }
 
-    // RETURN BOOK
-
-    private void returnBook(BorrowRecord record) {
+    private void returnBook(Borrow record) {
 
         record.setReturnDate(LocalDate.now());
         record.setStatus("Returned");
 
+        borrowService.saveBorrow(record);
+
         refreshGrid();
 
-        Notification.show("Book returned successfully!");
+        Notification.show(
+                t("Book returned successfully!", "کتاب موفقانه بازگردانده شد!")
+        );
     }
 
-    // REFRESH GRID AND STATISTICS
-
     private void refreshGrid() {
+
+        List<Borrow> records = borrowService.getAllBorrows();
+
+        LocalDate today = LocalDate.now();
+
+        for (Borrow record : records) {
+
+            if (!"Returned".equals(record.getStatus())
+                    && record.getDueDate() != null
+                    && record.getDueDate().isBefore(today)) {
+
+                record.setStatus("Overdue");
+                borrowService.saveBorrow(record);
+            }
+        }
 
         String search = searchField.getValue() == null
                 ? ""
                 : searchField.getValue().toLowerCase();
 
-        List<BorrowRecord> filtered = records.stream()
+        List<Borrow> filtered = records.stream()
                 .filter(record ->
-                        record.getBookTitle().toLowerCase().contains(search)
-                        || record.getMemberName().toLowerCase().contains(search)
+                        (record.getBookTitle() != null
+                                && record.getBookTitle().toLowerCase().contains(search))
+                        || (record.getMemberName() != null
+                                && record.getMemberName().toLowerCase().contains(search))
                 )
                 .toList();
 
         grid.setItems(filtered);
 
         long borrowed = records.stream()
-                .filter(record -> record.getStatus().equals("Borrowed"))
+                .filter(record -> "Borrowed".equals(record.getStatus()))
                 .count();
 
         long returned = records.stream()
-                .filter(record -> record.getStatus().equals("Returned"))
+                .filter(record -> "Returned".equals(record.getStatus()))
                 .count();
 
         long overdue = records.stream()
-                .filter(record ->
-                        !record.getStatus().equals("Returned")
-                        && record.getDueDate().isBefore(LocalDate.now())
-                )
+                .filter(record -> "Overdue".equals(record.getStatus()))
                 .count();
-
-        records.stream()
-                .filter(record ->
-                        !record.getStatus().equals("Returned")
-                        && record.getDueDate().isBefore(LocalDate.now())
-                )
-                .forEach(record -> record.setStatus("Overdue"));
 
         totalLabel.setText(String.valueOf(records.size()));
         borrowedLabel.setText(String.valueOf(borrowed));
@@ -366,95 +452,13 @@ public class BorrowReturnView extends VerticalLayout {
         overdueLabel.setText(String.valueOf(overdue));
     }
 
-    // SAMPLE DATA
+    private void styleButton(Button button) {
 
-    private void loadSampleData() {
-
-        records.add(new BorrowRecord(
-                "Java Programming",
-                "Ahmad",
-                LocalDate.now().minusDays(5),
-                LocalDate.now().plusDays(9),
-                null,
-                "Borrowed"
-        ));
-
-        records.add(new BorrowRecord(
-                "Clean Code",
-                "Sara",
-                LocalDate.now().minusDays(20),
-                LocalDate.now().minusDays(6),
-                null,
-                "Overdue"
-        ));
-
-        records.add(new BorrowRecord(
-                "Database Systems",
-                "Maryam",
-                LocalDate.now().minusDays(10),
-                LocalDate.now().minusDays(3),
-                LocalDate.now().minusDays(4),
-                "Returned"
-        ));
-    }
-
-    // BORROW RECORD MODEL
-
-    public static class BorrowRecord {
-
-        private String bookTitle;
-        private String memberName;
-        private LocalDate borrowDate;
-        private LocalDate dueDate;
-        private LocalDate returnDate;
-        private String status;
-
-        public BorrowRecord(
-                String bookTitle,
-                String memberName,
-                LocalDate borrowDate,
-                LocalDate dueDate,
-                LocalDate returnDate,
-                String status) {
-
-            this.bookTitle = bookTitle;
-            this.memberName = memberName;
-            this.borrowDate = borrowDate;
-            this.dueDate = dueDate;
-            this.returnDate = returnDate;
-            this.status = status;
-        }
-
-        public String getBookTitle() {
-            return bookTitle;
-        }
-
-        public String getMemberName() {
-            return memberName;
-        }
-
-        public LocalDate getBorrowDate() {
-            return borrowDate;
-        }
-
-        public LocalDate getDueDate() {
-            return dueDate;
-        }
-
-        public LocalDate getReturnDate() {
-            return returnDate;
-        }
-
-        public String getStatus() {
-            return status;
-        }
-
-        public void setReturnDate(LocalDate returnDate) {
-            this.returnDate = returnDate;
-        }
-
-        public void setStatus(String status) {
-            this.status = status;
-        }
+        button.getStyle()
+                .set("background", accentColor)
+                .set("color", "white")
+                .set("border", "none")
+                .set("border-radius", "8px")
+                .set("padding", "12px 20px");
     }
 }

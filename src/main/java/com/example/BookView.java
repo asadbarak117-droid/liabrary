@@ -20,6 +20,7 @@ import java.util.List;
 public class BookView extends VerticalLayout {
 
     private final BookService bookService;
+    private final LibrarySettingsService settingsService;
 
     private final Grid<Book> grid = new Grid<>(Book.class, false);
 
@@ -29,36 +30,47 @@ public class BookView extends VerticalLayout {
 
     private final Dialog bookDialog = new Dialog();
 
-    private final TextField titleField = new TextField("Book Title");
-    private final TextField authorField = new TextField("Author");
-    private final TextField categoryField = new TextField("Category");
+    private final TextField titleField = new TextField();
+    private final TextField authorField = new TextField();
+    private final TextField categoryField = new TextField();
 
-    private final ComboBox<String> statusField =
-            new ComboBox<>("Status");
+    private final ComboBox<String> statusField = new ComboBox<>();
 
     private Book editingBook;
 
-    public BookView(BookService bookService) {
+    private String language = "English";
+    private String accentColor = "#F47321";
+    private boolean darkTheme = false;
+
+    public BookView(
+            BookService bookService,
+            LibrarySettingsService settingsService) {
+
         this.bookService = bookService;
+        this.settingsService = settingsService;
+
+        loadSettings();
+        applyAppearance();
 
         setSizeFull();
         setPadding(true);
         setSpacing(true);
 
-        getStyle()
-                .set("background", "#FFEEB3")
-                .set("padding", "30px")
-                .set("font-family", "Arial");
+        titleField.setLabel(t("Book Title", "عنوان کتاب"));
+        authorField.setLabel(t("Author", "نویسنده"));
+        categoryField.setLabel(t("Category", "دسته‌بندی"));
+        statusField.setLabel(t("Status", "وضعیت"));
 
-        createHeader();
-        createStatistics();
         createBookTable();
 
         add(
                 createHeader(),
-                new Paragraph("Manage, organize and track all library books."),
+                new Paragraph(t(
+                        "Manage, organize and track all library books.",
+                        "تمام کتاب‌های کتابخانه را مدیریت و پیگیری کنید."
+                )),
                 createStatistics(),
-                new H2("All Books"),
+                new H2(t("All Books", "تمام کتاب‌ها")),
                 grid
         );
 
@@ -67,19 +79,89 @@ public class BookView extends VerticalLayout {
         refreshBooks();
     }
 
+    private void loadSettings() {
+
+        List<LibrarySettings> settings = settingsService.getAllSettings();
+
+        if (!settings.isEmpty()) {
+
+            LibrarySettings current = settings.get(0);
+
+            if (current.getLanguage() != null) {
+                language = current.getLanguage();
+            }
+
+            if (current.getTheme() != null) {
+                darkTheme = current.getTheme().equalsIgnoreCase("Dark");
+            }
+
+            if (current.getAccentColor() != null
+                    && !current.getAccentColor().isBlank()) {
+                accentColor = current.getAccentColor();
+            }
+        }
+    }
+
+    private String t(String english, String dari) {
+        if (language.equalsIgnoreCase("Dari")
+                || language.equalsIgnoreCase("فارسی")) {
+            return dari;
+        }
+        return english;
+    }
+
+    private void applyAppearance() {
+
+        String background = darkTheme ? "#0F172A" : "#FFEEB3";
+        String textColor = darkTheme ? "#F8FAFC" : "#26384A";
+        String cardBackground = darkTheme ? "#1E293B" : "#FFFFFF";
+        String borderColor = darkTheme ? "#334155" : "#B4D7CD";
+
+        getStyle()
+                .set("background", background)
+                .set("color", textColor)
+                .set("padding", "30px")
+                .set("font-family", "Arial");
+
+        grid.getStyle()
+                .set("background", cardBackground)
+                .set("color", textColor)
+                .set("border-radius", "12px")
+                .set("border", "1px solid " + borderColor);
+
+        bookDialog.getElement().getStyle()
+                .set("background", cardBackground)
+                .set("color", textColor);
+
+        totalBooks.getStyle().set("color", accentColor);
+        availableBooks.getStyle().set("color", accentColor);
+        borrowedBooks.getStyle().set("color", accentColor);
+    }
+
     private HorizontalLayout createHeader() {
 
-        Button backButton = new Button("← Dashboard");
+        Button backButton = new Button(
+                t("← Dashboard", "← داشبورد")
+        );
+
         backButton.addClickListener(event ->
                 getUI().ifPresent(ui -> ui.navigate(""))
         );
 
-        H1 pageTitle = new H1("Book Management");
+        H1 pageTitle = new H1(
+                t("Book Management", "مدیریت کتاب‌ها")
+        );
+
         pageTitle.getStyle()
-                .set("color", "#26384A")
+                .set("color", darkTheme ? "#F8FAFC" : "#26384A")
                 .set("margin", "0");
 
-        Button addButton = new Button("+ Add New Book");
+        Button addButton = new Button(
+                t("+ Add New Book", "+ افزودن کتاب")
+        );
+
+        styleButton(addButton);
+
         addButton.addClickListener(event -> openAddDialog());
 
         HorizontalLayout header =
@@ -99,9 +181,9 @@ public class BookView extends VerticalLayout {
         statistics.setWidthFull();
 
         statistics.add(
-                createCard("Total Books", totalBooks),
-                createCard("Available Books", availableBooks),
-                createCard("Borrowed Books", borrowedBooks)
+                createCard(t("Total Books", "مجموع کتاب‌ها"), totalBooks),
+                createCard(t("Available Books", "کتاب‌های موجود"), availableBooks),
+                createCard(t("Borrowed Books", "کتاب‌های امانت‌داده‌شده"), borrowedBooks)
         );
 
         return statistics;
@@ -112,11 +194,11 @@ public class BookView extends VerticalLayout {
         H2 title = new H2(heading);
 
         title.getStyle()
-                .set("color", "#64748B")
+                .set("color", darkTheme ? "#CBD5E1" : "#64748B")
                 .set("font-size", "15px");
 
         number.getStyle()
-                .set("color", "#F47321")
+                .set("color", accentColor)
                 .set("font-size", "28px");
 
         VerticalLayout card = new VerticalLayout(title, number);
@@ -126,8 +208,8 @@ public class BookView extends VerticalLayout {
         card.setFlexGrow(1);
 
         card.getStyle()
-                .set("background", "white")
-                .set("border", "1px solid #B4D7CD")
+                .set("background", darkTheme ? "#1E293B" : "white")
+                .set("border", "1px solid " + (darkTheme ? "#334155" : "#B4D7CD"))
                 .set("border-radius", "12px")
                 .set("padding", "20px");
 
@@ -137,42 +219,46 @@ public class BookView extends VerticalLayout {
     private void createBookTable() {
 
         grid.addColumn(Book::getTitle)
-                .setHeader("Book Title")
+                .setHeader(t("Book Title", "عنوان کتاب"))
                 .setAutoWidth(true)
                 .setFlexGrow(1);
 
         grid.addColumn(Book::getAuthor)
-                .setHeader("Author")
+                .setHeader(t("Author", "نویسنده"))
                 .setAutoWidth(true);
 
         grid.addColumn(Book::getCategory)
-                .setHeader("Category")
+                .setHeader(t("Category", "دسته‌بندی"))
                 .setAutoWidth(true);
 
         grid.addColumn(Book::getStatus)
-                .setHeader("Status")
+                .setHeader(t("Status", "وضعیت"))
                 .setAutoWidth(true);
 
         grid.addComponentColumn(book -> {
 
-            Button editButton = new Button("Edit");
-            editButton.addClickListener(event ->
-                    openEditDialog(book)
-            );
+            Button editButton = new Button(t("Edit", "ویرایش"));
+            editButton.addClickListener(event -> openEditDialog(book));
 
-            Button deleteButton = new Button("Delete");
+            Button deleteButton = new Button(t("Delete", "حذف"));
+
             deleteButton.addClickListener(event -> {
 
                 bookService.deleteBook(book.getId());
 
-                Notification.show("Book deleted successfully!");
+                Notification.show(
+                        t("Book deleted successfully!", "کتاب موفقانه حذف شد!")
+                );
 
                 refreshBooks();
             });
 
+            styleButton(editButton);
+            styleButton(deleteButton);
+
             return new HorizontalLayout(editButton, deleteButton);
 
-        }).setHeader("Actions");
+        }).setHeader(t("Actions", "عملیات"));
 
         grid.setWidthFull();
     }
@@ -190,12 +276,13 @@ public class BookView extends VerticalLayout {
         statusField.setItems("Available", "Borrowed");
         statusField.setValue("Available");
 
-        H2 heading = new H2("Add New Book");
+        H2 heading = new H2(t("Add New Book", "افزودن کتاب جدید"));
 
-        Button saveButton = new Button("Save Book");
+        Button saveButton = new Button(t("Save Book", "ذخیره کتاب"));
+        styleButton(saveButton);
         saveButton.addClickListener(event -> saveBook());
 
-        Button cancelButton = new Button("Cancel");
+        Button cancelButton = new Button(t("Cancel", "لغو"));
         cancelButton.addClickListener(event -> bookDialog.close());
 
         VerticalLayout form = new VerticalLayout(
@@ -219,19 +306,20 @@ public class BookView extends VerticalLayout {
 
         bookDialog.removeAll();
 
-        titleField.setValue(book.getTitle());
-        authorField.setValue(book.getAuthor());
-        categoryField.setValue(book.getCategory());
+        titleField.setValue(book.getTitle() == null ? "" : book.getTitle());
+        authorField.setValue(book.getAuthor() == null ? "" : book.getAuthor());
+        categoryField.setValue(book.getCategory() == null ? "" : book.getCategory());
 
         statusField.setItems("Available", "Borrowed");
         statusField.setValue(book.getStatus());
 
-        H2 heading = new H2("Edit Book");
+        H2 heading = new H2(t("Edit Book", "ویرایش کتاب"));
 
-        Button updateButton = new Button("Update Book");
+        Button updateButton = new Button(t("Update Book", "به‌روزرسانی کتاب"));
+        styleButton(updateButton);
         updateButton.addClickListener(event -> saveBook());
 
-        Button cancelButton = new Button("Cancel");
+        Button cancelButton = new Button(t("Cancel", "لغو"));
         cancelButton.addClickListener(event -> bookDialog.close());
 
         VerticalLayout form = new VerticalLayout(
@@ -261,7 +349,9 @@ public class BookView extends VerticalLayout {
                 || category.isEmpty()
                 || status == null) {
 
-            Notification.show("Please fill in all fields.");
+            Notification.show(
+                    t("Please fill in all fields.", "لطفاً تمام فیلدها را تکمیل کنید.")
+            );
             return;
         }
 
@@ -277,7 +367,9 @@ public class BookView extends VerticalLayout {
 
             bookService.saveBook(newBook);
 
-            Notification.show("Book added successfully!");
+            Notification.show(
+                    t("Book added successfully!", "کتاب موفقانه اضافه شد!")
+            );
 
         } else {
 
@@ -288,7 +380,9 @@ public class BookView extends VerticalLayout {
 
             bookService.saveBook(editingBook);
 
-            Notification.show("Book updated successfully!");
+            Notification.show(
+                    t("Book updated successfully!", "کتاب موفقانه به‌روزرسانی شد!")
+            );
         }
 
         bookDialog.close();
@@ -314,5 +408,14 @@ public class BookView extends VerticalLayout {
         totalBooks.setText(String.valueOf(total));
         availableBooks.setText(String.valueOf(available));
         borrowedBooks.setText(String.valueOf(borrowed));
+    }
+
+    private void styleButton(Button button) {
+
+        button.getStyle()
+                .set("background", accentColor)
+                .set("color", "white")
+                .set("border-radius", "8px")
+                .set("font-weight", "bold");
     }
 }

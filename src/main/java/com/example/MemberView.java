@@ -21,6 +21,7 @@ import java.util.List;
 public class MemberView extends VerticalLayout {
 
     private final MemberService memberService;
+    private final LibrarySettingsService settingsService;
 
     private final Grid<Member> grid = new Grid<>(Member.class, false);
 
@@ -30,37 +31,47 @@ public class MemberView extends VerticalLayout {
 
     private final Dialog memberDialog = new Dialog();
 
-    private final TextField nameField = new TextField("Full Name");
-    private final EmailField emailField = new EmailField("Email Address");
-    private final TextField phoneField = new TextField("Phone Number");
+    private final TextField nameField = new TextField();
+    private final EmailField emailField = new EmailField();
+    private final TextField phoneField = new TextField();
 
-    private final ComboBox<String> membershipField =
-            new ComboBox<>("Membership Type");
-
-    private final ComboBox<String> statusField =
-            new ComboBox<>("Status");
+    private final ComboBox<String> membershipField = new ComboBox<>();
+    private final ComboBox<String> statusField = new ComboBox<>();
 
     private Member editingMember;
 
-    public MemberView(MemberService memberService) {
+    private String language = "English";
+    private String accentColor = "#F47321";
+    private boolean darkTheme = false;
+
+    public MemberView(
+            MemberService memberService,
+            LibrarySettingsService settingsService) {
 
         this.memberService = memberService;
+        this.settingsService = settingsService;
+
+        loadSettings();
+        applyAppearance();
 
         setSizeFull();
         setPadding(true);
         setSpacing(true);
 
-        getStyle()
-                .set("background", "#FFEEB3")
-                .set("padding", "30px")
-                .set("font-family", "Arial");
+        nameField.setLabel(t("Full Name", "نام کامل"));
+        emailField.setLabel(t("Email Address", "آدرس ایمیل"));
+        phoneField.setLabel(t("Phone Number", "شماره تلفن"));
+        membershipField.setLabel(t("Membership Type", "نوع عضویت"));
+        statusField.setLabel(t("Status", "وضعیت"));
+
+        createGrid();
 
         add(
                 createHeader(),
                 createSubtitle(),
                 createStatistics(),
                 createTableTitle(),
-                createGrid()
+                grid
         );
 
         setFlexGrow(1, grid);
@@ -68,29 +79,81 @@ public class MemberView extends VerticalLayout {
         refreshMembers();
     }
 
+    private void loadSettings() {
+
+        List<LibrarySettings> settings = settingsService.getAllSettings();
+
+        if (!settings.isEmpty()) {
+
+            LibrarySettings current = settings.get(0);
+
+            if (current.getLanguage() != null) {
+                language = current.getLanguage();
+            }
+
+            if (current.getTheme() != null) {
+                darkTheme = current.getTheme().equalsIgnoreCase("Dark");
+            }
+
+            if (current.getAccentColor() != null
+                    && !current.getAccentColor().isBlank()) {
+                accentColor = current.getAccentColor();
+            }
+        }
+    }
+
+    private String t(String english, String dari) {
+        if (language.equalsIgnoreCase("Dari")
+                || language.equalsIgnoreCase("فارسی")) {
+            return dari;
+        }
+        return english;
+    }
+
+    private void applyAppearance() {
+
+        String background = darkTheme ? "#0F172A" : "#FFEEB3";
+        String textColor = darkTheme ? "#F8FAFC" : "#26384A";
+        String cardBackground = darkTheme ? "#1E293B" : "#FFFFFF";
+        String borderColor = darkTheme ? "#334155" : "#B4D7CD";
+
+        getStyle()
+                .set("background", background)
+                .set("color", textColor)
+                .set("padding", "30px")
+                .set("font-family", "Arial");
+
+        grid.getStyle()
+                .set("background", cardBackground)
+                .set("color", textColor)
+                .set("border", "1px solid " + borderColor)
+                .set("border-radius", "12px");
+
+        memberDialog.getElement().getStyle()
+                .set("background", cardBackground)
+                .set("color", textColor);
+
+        totalMembers.getStyle().set("color", accentColor);
+        activeMembers.getStyle().set("color", accentColor);
+        inactiveMembers.getStyle().set("color", accentColor);
+    }
+
     private HorizontalLayout createHeader() {
 
-        Button backButton = new Button("← Dashboard");
+        Button backButton = new Button(t("← Dashboard", "← داشبورد"));
         backButton.addClickListener(event ->
                 getUI().ifPresent(ui -> ui.navigate(""))
         );
 
-        backButton.getStyle()
-                .set("background", "#8EA8C3")
-                .set("color", "#26384A")
-                .set("border", "none")
-                .set("border-radius", "8px");
+        H1 pageTitle = new H1(t("Members Management", "مدیریت اعضا"));
 
-        H1 pageTitle = new H1("Members Management");
         pageTitle.getStyle()
-                .set("color", "#26384A")
+                .set("color", darkTheme ? "#F8FAFC" : "#26384A")
                 .set("margin", "0");
 
-        Button addButton = new Button("+ Add New Member");
-        addButton.getStyle()
-                .set("background", "#F47321")
-                .set("color", "white")
-                .set("border-radius", "8px");
+        Button addButton = new Button(t("+ Add New Member", "+ افزودن عضو"));
+
+        styleButton(addButton);
 
         addButton.addClickListener(event -> openAddDialog());
 
@@ -107,10 +170,14 @@ public class MemberView extends VerticalLayout {
     private Paragraph createSubtitle() {
 
         Paragraph subtitle = new Paragraph(
-                "Manage library members and membership information."
+                t(
+                        "Manage library members and membership information.",
+                        "اعضای کتابخانه و اطلاعات عضویت را مدیریت کنید."
+                )
         );
 
-        subtitle.getStyle().set("color", "#64748B");
+        subtitle.getStyle()
+                .set("color", darkTheme ? "#CBD5E1" : "#64748B");
 
         return subtitle;
     }
@@ -118,13 +185,12 @@ public class MemberView extends VerticalLayout {
     private HorizontalLayout createStatistics() {
 
         HorizontalLayout statistics = new HorizontalLayout();
-
         statistics.setWidthFull();
 
         statistics.add(
-                createCard("Total Members", totalMembers),
-                createCard("Active Members", activeMembers),
-                createCard("Inactive Members", inactiveMembers)
+                createCard(t("Total Members", "مجموع اعضا"), totalMembers),
+                createCard(t("Active Members", "اعضای فعال"), activeMembers),
+                createCard(t("Inactive Members", "اعضای غیرفعال"), inactiveMembers)
         );
 
         return statistics;
@@ -135,11 +201,11 @@ public class MemberView extends VerticalLayout {
         H2 title = new H2(heading);
 
         title.getStyle()
-                .set("color", "#64748B")
+                .set("color", darkTheme ? "#CBD5E1" : "#64748B")
                 .set("font-size", "15px");
 
         number.getStyle()
-                .set("color", "#F47321")
+                .set("color", accentColor)
                 .set("font-size", "28px");
 
         VerticalLayout card = new VerticalLayout(title, number);
@@ -149,8 +215,8 @@ public class MemberView extends VerticalLayout {
         card.setFlexGrow(1);
 
         card.getStyle()
-                .set("background", "white")
-                .set("border", "1px solid #B4D7CD")
+                .set("background", darkTheme ? "#1E293B" : "white")
+                .set("border", "1px solid " + (darkTheme ? "#334155" : "#B4D7CD"))
                 .set("border-radius", "12px")
                 .set("padding", "20px");
 
@@ -159,91 +225,71 @@ public class MemberView extends VerticalLayout {
 
     private H2 createTableTitle() {
 
-        H2 title = new H2("All Members");
-        title.getStyle().set("color", "#26384A");
+        H2 title = new H2(t("All Members", "تمام اعضا"));
+
+        title.getStyle()
+                .set("color", darkTheme ? "#F8FAFC" : "#26384A");
 
         return title;
     }
 
-    private Grid<Member> createGrid() {
+    private void createGrid() {
 
         grid.addColumn(Member::getId)
-                .setHeader("Member ID")
+                .setHeader(t("Member ID", "شناسه عضو"))
                 .setAutoWidth(true);
 
         grid.addColumn(Member::getFullName)
-                .setHeader("Full Name")
+                .setHeader(t("Full Name", "نام کامل"))
                 .setAutoWidth(true)
                 .setFlexGrow(1);
 
         grid.addColumn(Member::getEmail)
-                .setHeader("Email")
+                .setHeader(t("Email", "ایمیل"))
                 .setAutoWidth(true);
 
         grid.addColumn(Member::getPhone)
-                .setHeader("Phone")
+                .setHeader(t("Phone", "تلفن"))
                 .setAutoWidth(true);
 
         grid.addColumn(Member::getMembership)
-                .setHeader("Membership")
+                .setHeader(t("Membership", "عضویت"))
                 .setAutoWidth(true);
 
         grid.addColumn(Member::getStatus)
-                .setHeader("Status")
+                .setHeader(t("Status", "وضعیت"))
                 .setAutoWidth(true);
 
         grid.addComponentColumn(member -> {
 
-            Button editButton = new Button("Edit");
+            Button editButton = new Button(t("Edit", "ویرایش"));
+            styleButton(editButton);
+            editButton.addClickListener(event -> openEditDialog(member));
 
-            editButton.getStyle()
-                    .set("background", "#8EA8C3")
-                    .set("color", "#26384A")
-                    .set("border-radius", "6px");
-
-            editButton.addClickListener(event ->
-                    openEditDialog(member)
-            );
-
-            Button deleteButton = new Button("Delete");
-
+            Button deleteButton = new Button(t("Delete", "حذف"));
             deleteButton.getStyle()
                     .set("background", "#DC2626")
                     .set("color", "white")
                     .set("border-radius", "6px");
 
-            deleteButton.addClickListener(event ->
-                    confirmDelete(member)
-            );
+            deleteButton.addClickListener(event -> confirmDelete(member));
 
             return new HorizontalLayout(editButton, deleteButton);
 
-        }).setHeader("Actions");
+        }).setHeader(t("Actions", "عملیات"));
 
         grid.setWidthFull();
-
-        grid.getStyle()
-                .set("background", "white")
-                .set("border-radius", "12px");
-
-        return grid;
     }
 
     private void configureFields() {
 
-        membershipField.setItems(
-                "Basic", "Standard", "Premium"
-        );
-
-        statusField.setItems(
-                "Active", "Inactive"
-        );
+        membershipField.setItems("Basic", "Standard", "Premium");
+        statusField.setItems("Active", "Inactive");
     }
 
     private void openAddDialog() {
 
         editingMember = null;
-
         memberDialog.removeAll();
 
         nameField.clear();
@@ -255,25 +301,30 @@ public class MemberView extends VerticalLayout {
         membershipField.setValue("Standard");
         statusField.setValue("Active");
 
-        showMemberForm("Add New Member", "Save Member");
+        showMemberForm(
+                t("Add New Member", "افزودن عضو جدید"),
+                t("Save Member", "ذخیره عضو")
+        );
     }
 
     private void openEditDialog(Member member) {
 
         editingMember = member;
-
         memberDialog.removeAll();
 
         configureFields();
 
-        nameField.setValue(member.getFullName());
-        emailField.setValue(member.getEmail());
-        phoneField.setValue(member.getPhone());
+        nameField.setValue(member.getFullName() == null ? "" : member.getFullName());
+        emailField.setValue(member.getEmail() == null ? "" : member.getEmail());
+        phoneField.setValue(member.getPhone() == null ? "" : member.getPhone());
 
         membershipField.setValue(member.getMembership());
         statusField.setValue(member.getStatus());
 
-        showMemberForm("Edit Member", "Update Member");
+        showMemberForm(
+                t("Edit Member", "ویرایش عضو"),
+                t("Update Member", "به‌روزرسانی عضو")
+        );
     }
 
     private void showMemberForm(String headingText, String buttonText) {
@@ -281,9 +332,10 @@ public class MemberView extends VerticalLayout {
         H2 heading = new H2(headingText);
 
         Button saveButton = new Button(buttonText);
+        styleButton(saveButton);
         saveButton.addClickListener(event -> saveMember());
 
-        Button cancelButton = new Button("Cancel");
+        Button cancelButton = new Button(t("Cancel", "لغو"));
         cancelButton.addClickListener(event -> memberDialog.close());
 
         VerticalLayout form = new VerticalLayout(
@@ -314,24 +366,34 @@ public class MemberView extends VerticalLayout {
         if (name.isEmpty() || email.isEmpty() || phone.isEmpty()
                 || membership == null || status == null) {
 
-            Notification.show("Please fill in all fields.");
+            Notification.show(t(
+                    "Please fill in all fields.",
+                    "لطفاً تمام بخش‌ها را تکمیل کنید."
+            ));
             return;
         }
 
         if (emailField.isInvalid()) {
-            Notification.show("Please enter a valid email address.");
+            Notification.show(t(
+                    "Please enter a valid email address.",
+                    "لطفاً یک آدرس ایمیل معتبر وارد کنید."
+            ));
             return;
         }
 
         boolean duplicateEmail = memberService.getAllMembers().stream()
                 .anyMatch(member ->
-                        member.getEmail().equalsIgnoreCase(email)
+                        member.getEmail() != null
+                                && member.getEmail().equalsIgnoreCase(email)
                                 && (editingMember == null
                                 || !member.getId().equals(editingMember.getId()))
                 );
 
         if (duplicateEmail) {
-            Notification.show("This email is already registered.");
+            Notification.show(t(
+                    "This email is already registered.",
+                    "این ایمیل قبلاً ثبت شده است."
+            ));
             return;
         }
 
@@ -348,7 +410,10 @@ public class MemberView extends VerticalLayout {
 
             memberService.saveMember(newMember);
 
-            Notification.show("Member added successfully!");
+            Notification.show(t(
+                    "Member added successfully!",
+                    "عضو موفقانه اضافه شد!"
+            ));
 
         } else {
 
@@ -360,7 +425,10 @@ public class MemberView extends VerticalLayout {
 
             memberService.saveMember(editingMember);
 
-            Notification.show("Member updated successfully!");
+            Notification.show(t(
+                    "Member updated successfully!",
+                    "اطلاعات عضو موفقانه به‌روزرسانی شد!"
+            ));
         }
 
         memberDialog.close();
@@ -371,14 +439,16 @@ public class MemberView extends VerticalLayout {
 
         Dialog confirmation = new Dialog();
 
-        H2 heading = new H2("Delete Member?");
+        H2 heading = new H2(t("Delete Member?", "حذف عضو؟"));
 
         Paragraph message = new Paragraph(
-                "Are you sure you want to delete "
-                        + member.getFullName() + "?"
+                t(
+                        "Are you sure you want to delete ",
+                        "آیا مطمئن هستید که می‌خواهید این عضو را حذف کنید: "
+                ) + member.getFullName() + "?"
         );
 
-        Button confirmButton = new Button("Delete");
+        Button confirmButton = new Button(t("Delete", "حذف"));
 
         confirmButton.getStyle()
                 .set("background", "#DC2626")
@@ -389,13 +459,15 @@ public class MemberView extends VerticalLayout {
             memberService.deleteMember(member.getId());
 
             confirmation.close();
-
             refreshMembers();
 
-            Notification.show("Member deleted successfully!");
+            Notification.show(t(
+                    "Member deleted successfully!",
+                    "عضو موفقانه حذف شد!"
+            ));
         });
 
-        Button cancelButton = new Button("Cancel");
+        Button cancelButton = new Button(t("Cancel", "لغو"));
         cancelButton.addClickListener(event -> confirmation.close());
 
         confirmation.add(
@@ -424,5 +496,14 @@ public class MemberView extends VerticalLayout {
         totalMembers.setText(String.valueOf(members.size()));
         activeMembers.setText(String.valueOf(active));
         inactiveMembers.setText(String.valueOf(inactive));
+    }
+
+    private void styleButton(Button button) {
+
+        button.getStyle()
+                .set("background", accentColor)
+                .set("color", "white")
+                .set("border-radius", "8px")
+                .set("font-weight", "bold");
     }
 }

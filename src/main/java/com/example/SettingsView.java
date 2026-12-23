@@ -1,6 +1,9 @@
 
 package com.example;
 
+import java.util.List;
+
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.H1;
@@ -12,8 +15,8 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.VaadinSession;
 
 @Route("settings")
 public class SettingsView extends VerticalLayout {
@@ -22,6 +25,8 @@ public class SettingsView extends VerticalLayout {
     private static final String BLUE = "#8EA8C3";
     private static final String ORANGE = "#F47321";
     private static final String DARK = "#26384A";
+
+    private final LibrarySettingsService settingsService;
 
     private TextField libraryName;
     private TextField adminName;
@@ -55,7 +60,11 @@ public class SettingsView extends VerticalLayout {
     private String currentAccent = ORANGE;
     private int currentFontSize = 16;
 
-    public SettingsView() {
+    public SettingsView(LibrarySettingsService settingsService) {
+
+        this.settingsService = settingsService;
+
+        loadAppearance();
 
         setSizeFull();
         setPadding(true);
@@ -63,14 +72,23 @@ public class SettingsView extends VerticalLayout {
 
         getStyle()
                 .set("padding", "30px")
-                .set("font-family", "Arial")
+                .set("font-family", "Arial, sans-serif")
                 .set("overflow", "auto")
                 .set("box-sizing", "border-box");
 
-        // LOAD SAVED APPEARANCE
-        loadAppearance();
+        createForm();
 
-        // HEADER
+        loadSettingsFromDatabase();
+
+        addAppearanceListeners();
+
+        applyAppearance();
+    }
+
+    // CREATE FORM
+
+    private void createForm() {
+
         Button backButton = new Button("← Dashboard");
 
         backButton.addClickListener(event ->
@@ -78,10 +96,6 @@ public class SettingsView extends VerticalLayout {
         );
 
         pageTitle = new H1("Settings");
-
-        pageTitle.getStyle()
-                .set("font-size", "30px")
-                .set("margin", "0");
 
         HorizontalLayout header =
                 new HorizontalLayout(backButton, pageTitle);
@@ -95,38 +109,30 @@ public class SettingsView extends VerticalLayout {
         );
 
         // GENERAL SETTINGS
+
         generalTitle = createSectionTitle("General Settings");
 
         libraryName = new TextField("Library Name");
-        libraryName.setValue("NEDA LIBRARY");
         libraryName.setWidthFull();
 
         language = new ComboBox<>("Language");
         language.setItems("English", "Dari", "Pashto");
-        language.setValue("English");
         language.setWidthFull();
 
         theme = new ComboBox<>("Appearance Theme");
         theme.setItems("Light", "Dark");
         theme.setWidthFull();
-        theme.setValue(currentTheme);
 
         accentColor = new ComboBox<>("Primary Color");
         accentColor.setItems(
-                "Orange",
-                "Blue",
-                "Green",
-                "Purple",
-                "Red"
+                "Orange", "Blue", "Green", "Purple", "Red"
         );
-        accentColor.setValue("Orange");
         accentColor.setWidthFull();
 
         fontSize = new IntegerField("Font Size (px)");
         fontSize.setMin(12);
         fontSize.setMax(24);
         fontSize.setStepButtonsVisible(true);
-        fontSize.setValue(currentFontSize);
         fontSize.setWidthFull();
 
         generalCard = createCard();
@@ -141,16 +147,15 @@ public class SettingsView extends VerticalLayout {
         );
 
         // ADMIN SETTINGS
+
         adminTitle = createSectionTitle(
                 "Administrator Information"
         );
 
         adminName = new TextField("Administrator Name");
-        adminName.setValue("Library Administrator");
         adminName.setWidthFull();
 
         adminEmail = new EmailField("Email Address");
-        adminEmail.setValue("admin@example.com");
         adminEmail.setWidthFull();
 
         phoneNumber = new TextField("Phone Number");
@@ -167,25 +172,19 @@ public class SettingsView extends VerticalLayout {
         );
 
         // BORROWING SETTINGS
-        borrowingTitle = createSectionTitle(
-                "Borrowing Settings"
-        );
+
+        borrowingTitle = createSectionTitle("Borrowing Settings");
 
         loanDays = new IntegerField("Loan Duration (Days)");
-        loanDays.setValue(14);
         loanDays.setMin(1);
         loanDays.setMax(365);
         loanDays.setWidthFull();
 
         fineAmount = new IntegerField("Fine Per Overdue Day");
-        fineAmount.setValue(5);
         fineAmount.setMin(0);
         fineAmount.setWidthFull();
 
-        maxBooks = new IntegerField(
-                "Maximum Books Per Member"
-        );
-        maxBooks.setValue(3);
+        maxBooks = new IntegerField("Maximum Books Per Member");
         maxBooks.setMin(1);
         maxBooks.setMax(100);
         maxBooks.setWidthFull();
@@ -200,11 +199,16 @@ public class SettingsView extends VerticalLayout {
         );
 
         // BUTTONS
-        saveButton = new Button("Save Settings");
-        resetButton = new Button("Reset Defaults");
 
-        saveButton.addClickListener(event -> saveSettings());
-        resetButton.addClickListener(event -> resetSettings());
+        saveButton = new Button(
+                "Save Settings",
+                event -> saveSettings()
+        );
+
+        resetButton = new Button(
+                "Reset Defaults",
+                event -> resetSettings()
+        );
 
         HorizontalLayout actions =
                 new HorizontalLayout(resetButton, saveButton);
@@ -219,8 +223,100 @@ public class SettingsView extends VerticalLayout {
                 borrowingCard,
                 actions
         );
+    }
 
-        // APPLY APPEARANCE IMMEDIATELY
+    // LOAD DATABASE SETTINGS
+
+    private void loadSettingsFromDatabase() {
+
+        List<LibrarySettings> settingsList =
+                settingsService.getAllSettings();
+
+        if (settingsList.isEmpty()) {
+            setDefaultValues();
+            return;
+        }
+
+        LibrarySettings saved = settingsList.get(0);
+
+        libraryName.setValue(valueOrDefault(
+                saved.getLibraryName(), "NEDA LIBRARY"
+        ));
+
+        language.setValue(valueOrDefault(
+                saved.getLanguage(), "English"
+        ));
+
+        adminName.setValue(valueOrDefault(
+                saved.getAdminName(), "Library Administrator"
+        ));
+
+        adminEmail.setValue(valueOrDefault(
+                saved.getAdminEmail(), "admin@example.com"
+        ));
+
+        phoneNumber.setValue(valueOrDefault(
+                saved.getPhoneNumber(), ""
+        ));
+
+        loanDays.setValue(
+                saved.getLoanDays() != null ? saved.getLoanDays() : 14
+        );
+
+        fineAmount.setValue(
+                saved.getFineAmount() != null ? saved.getFineAmount() : 5
+        );
+
+        maxBooks.setValue(
+                saved.getMaxBooks() != null ? saved.getMaxBooks() : 3
+        );
+
+        currentTheme = valueOrDefault(saved.getTheme(), "Light");
+        currentAccent = valueOrDefault(saved.getAccentColor(), ORANGE);
+
+        currentFontSize = saved.getFontSize() != null
+                ? saved.getFontSize() : 16;
+
+        theme.setValue(currentTheme);
+        accentColor.setValue(getAccentName(currentAccent));
+        fontSize.setValue(currentFontSize);
+    }
+
+    private String valueOrDefault(
+            String value,
+            String defaultValue) {
+
+        return value != null ? value : defaultValue;
+    }
+
+    // DEFAULT VALUES
+
+    private void setDefaultValues() {
+
+        libraryName.setValue("NEDA LIBRARY");
+        language.setValue("English");
+
+        adminName.setValue("Library Administrator");
+        adminEmail.setValue("admin@example.com");
+        phoneNumber.clear();
+
+        loanDays.setValue(14);
+        fineAmount.setValue(5);
+        maxBooks.setValue(3);
+
+        currentTheme = "Light";
+        currentAccent = ORANGE;
+        currentFontSize = 16;
+
+        theme.setValue("Light");
+        accentColor.setValue("Orange");
+        fontSize.setValue(16);
+    }
+
+    // APPEARANCE LISTENERS
+
+    private void addAppearanceListeners() {
+
         theme.addValueChangeListener(event -> {
             if (event.getValue() != null) {
                 currentTheme = event.getValue();
@@ -241,11 +337,10 @@ public class SettingsView extends VerticalLayout {
                 applyAppearance();
             }
         });
-
-        applyAppearance();
     }
 
     // SECTION TITLE
+
     private H2 createSectionTitle(String text) {
 
         H2 title = new H2(text);
@@ -258,6 +353,7 @@ public class SettingsView extends VerticalLayout {
     }
 
     // CARD DESIGN
+
     private VerticalLayout createCard() {
 
         VerticalLayout card = new VerticalLayout();
@@ -276,31 +372,41 @@ public class SettingsView extends VerticalLayout {
         return card;
     }
 
-    // CHANGE PRIMARY COLOR
+    // COLOR CONVERSION
+
     private String getAccentColor(String color) {
 
         switch (color) {
             case "Blue":
                 return "#3B82F6";
-
             case "Green":
                 return "#16A34A";
-
             case "Purple":
                 return "#9333EA";
-
             case "Red":
                 return "#DC2626";
-
             default:
                 return ORANGE;
         }
     }
 
-    // APPLY THEME, COLOR AND FONT SIZE
+    private String getAccentName(String color) {
+
+        if (color == null) return "Orange";
+
+        if (color.equalsIgnoreCase("#3B82F6")) return "Blue";
+        if (color.equalsIgnoreCase("#16A34A")) return "Green";
+        if (color.equalsIgnoreCase("#9333EA")) return "Purple";
+        if (color.equalsIgnoreCase("#DC2626")) return "Red";
+
+        return "Orange";
+    }
+
+    // APPLY APPEARANCE
+
     private void applyAppearance() {
 
-        boolean dark = "Dark".equals(currentTheme);
+        boolean dark = "Dark".equalsIgnoreCase(currentTheme);
 
         String background = dark ? "#111827" : CREAM;
         String cardBackground = dark ? "#1F2937" : "#FFFFFF";
@@ -327,20 +433,19 @@ public class SettingsView extends VerticalLayout {
         styleSection(adminTitle, textColor);
         styleSection(borrowingTitle, textColor);
 
-        // INPUT TEXT SIZE
-        styleField(libraryName, textColor, currentFontSize);
-        styleField(adminName, textColor, currentFontSize);
-        styleField(adminEmail, textColor, currentFontSize);
-        styleField(phoneNumber, textColor, currentFontSize);
+        styleField(libraryName, textColor);
+        styleField(adminName, textColor);
+        styleField(adminEmail, textColor);
+        styleField(phoneNumber, textColor);
 
-        styleField(loanDays, textColor, currentFontSize);
-        styleField(fineAmount, textColor, currentFontSize);
-        styleField(maxBooks, textColor, currentFontSize);
+        styleField(loanDays, textColor);
+        styleField(fineAmount, textColor);
+        styleField(maxBooks, textColor);
 
-        styleField(language, textColor, currentFontSize);
-        styleField(theme, textColor, currentFontSize);
-        styleField(accentColor, textColor, currentFontSize);
-        styleField(fontSize, textColor, currentFontSize);
+        styleField(language, textColor);
+        styleField(theme, textColor);
+        styleField(accentColor, textColor);
+        styleField(fontSize, textColor);
 
         saveButton.getStyle()
                 .set("background", currentAccent)
@@ -358,7 +463,6 @@ public class SettingsView extends VerticalLayout {
                 .set("border-radius", "9px")
                 .set("padding", "12px 25px")
                 .set("font-size", currentFontSize + "px");
-
     }
 
     private void styleCard(
@@ -377,23 +481,24 @@ public class SettingsView extends VerticalLayout {
                 .set("font-size", (currentFontSize + 5) + "px");
     }
 
-    private void styleField(
-            com.vaadin.flow.component.Component field,
-            String color,
-            int size) {
+    private void styleField(Component field, String color) {
 
         field.getElement().getStyle()
                 .set("color", color)
-                .set("font-size", size + "px");
+                .set("font-size", currentFontSize + "px");
     }
 
     // SAVE SETTINGS
+
     private void saveSettings() {
 
         if (libraryName.isEmpty()
                 || adminName.isEmpty()
                 || adminEmail.isEmpty()
                 || adminEmail.isInvalid()
+                || language.getValue() == null
+                || theme.getValue() == null
+                || accentColor.getValue() == null
                 || loanDays.getValue() == null
                 || fineAmount.getValue() == null
                 || maxBooks.getValue() == null
@@ -402,91 +507,95 @@ public class SettingsView extends VerticalLayout {
             Notification.show(
                     "Please complete all required fields correctly."
             );
-
             return;
         }
 
-        // Save appearance in current user session
-        saveAppearance();
+        try {
 
-        Notification.show("Settings saved successfully!");
+            List<LibrarySettings> settingsList =
+                    settingsService.getAllSettings();
+
+            LibrarySettings saved = settingsList.isEmpty()
+                    ? new LibrarySettings()
+                    : settingsList.get(0);
+
+            saved.setLibraryName(libraryName.getValue());
+            saved.setLanguage(language.getValue());
+            saved.setTheme(currentTheme);
+            saved.setAccentColor(currentAccent);
+            saved.setFontSize(currentFontSize);
+
+            saved.setAdminName(adminName.getValue());
+            saved.setAdminEmail(adminEmail.getValue());
+            saved.setPhoneNumber(phoneNumber.getValue());
+
+            saved.setLoanDays(loanDays.getValue());
+            saved.setFineAmount(fineAmount.getValue());
+            saved.setMaxBooks(maxBooks.getValue());
+
+            settingsService.saveSettings(saved);
+
+            saveAppearance();
+
+            Notification.show("Settings saved successfully!");
+
+            // Reopen dashboard to load the newly saved settings.
+            getUI().ifPresent(ui -> ui.navigate(MainView.class));
+
+        } catch (Exception e) {
+
+            Notification.show(
+                    "Error saving settings: " + e.getMessage(),
+                    5000,
+                    Notification.Position.MIDDLE
+            );
+        }
     }
 
-    // SAVE APPEARANCE IN SESSION
+    // SESSION
+
     private void saveAppearance() {
 
-        VaadinSession.getCurrent().setAttribute(
-                "libraryTheme",
-                currentTheme
-        );
+        VaadinSession session = VaadinSession.getCurrent();
 
-        VaadinSession.getCurrent().setAttribute(
-                "libraryAccent",
-                currentAccent
-        );
+        if (session == null) return;
 
-        VaadinSession.getCurrent().setAttribute(
-                "libraryFontSize",
-                currentFontSize
-        );
+        session.setAttribute("libraryTheme", currentTheme);
+        session.setAttribute("libraryAccent", currentAccent);
+        session.setAttribute("libraryFontSize", currentFontSize);
     }
 
+    private void loadAppearance() {
 
+        VaadinSession session = VaadinSession.getCurrent();
 
-private void loadAppearance() {
+        if (session == null) return;
 
-    VaadinSession session = VaadinSession.getCurrent();
+        Object savedTheme = session.getAttribute("libraryTheme");
+        Object savedAccent = session.getAttribute("libraryAccent");
+        Object savedFontSize = session.getAttribute("libraryFontSize");
 
-    if (session == null) {
-        return;
+        if (savedTheme instanceof String) {
+            currentTheme = (String) savedTheme;
+        }
+
+        if (savedAccent instanceof String) {
+            currentAccent = (String) savedAccent;
+        }
+
+        if (savedFontSize instanceof Integer) {
+            currentFontSize = (Integer) savedFontSize;
+        }
     }
 
-    Object savedTheme =
-            session.getAttribute("libraryTheme");
+    // RESET
 
-    Object savedAccent =
-            session.getAttribute("libraryAccent");
-
-    Object savedFontSize =
-            session.getAttribute("libraryFontSize");
-
-    if (savedTheme instanceof String) {
-        currentTheme = (String) savedTheme;
-    }
-
-    if (savedAccent instanceof String) {
-        currentAccent = (String) savedAccent;
-    }
-
-    if (savedFontSize instanceof Integer) {
-        currentFontSize = (Integer) savedFontSize;
-    }
-}
-
-    // RESET SETTINGS
     private void resetSettings() {
 
-        libraryName.setValue("NEDA LIBRARY");
-        adminName.setValue("Library Administrator");
-        adminEmail.setValue("admin@example.com");
-        phoneNumber.clear();
+        setDefaultValues();
 
-        loanDays.setValue(14);
-        fineAmount.setValue(5);
-        maxBooks.setValue(3);
-
-        language.setValue("English");
-        theme.setValue("Light");
-        accentColor.setValue("Orange");
-        fontSize.setValue(16);
-
-        currentTheme = "Light";
-        currentAccent = ORANGE;
-        currentFontSize = 16;
-
-        saveAppearance();
         applyAppearance();
 
-        Notification.show("Default settings restored.");
+        saveSettings();
     }
 }
