@@ -1,4 +1,4 @@
-
+﻿
 package com.example;
 
 import java.time.LocalDate;
@@ -75,7 +75,7 @@ public class BorrowReturnView extends VerticalLayout {
         searchField.setPlaceholder(
                 t(
                         "Search by book or member...",
-                        "جست‌وجو بر اساس کتاب یا عضو..."
+                        "Ø¬Ø³Øªâ€ŒÙˆØ¬Ùˆ Ø¨Ø± Ø§Ø³Ø§Ø³ Ú©ØªØ§Ø¨ ÛŒØ§ Ø¹Ø¶Ùˆ..."
                 )
         );
 
@@ -134,7 +134,7 @@ public class BorrowReturnView extends VerticalLayout {
     private String t(String english, String dari) {
 
         if (language.equalsIgnoreCase("Dari")
-                || language.equalsIgnoreCase("فارسی")) {
+                || language.equalsIgnoreCase("ÙØ§Ø±Ø³ÛŒ")) {
 
             return dari;
         }
@@ -266,7 +266,7 @@ public class BorrowReturnView extends VerticalLayout {
     private HorizontalLayout createHeader() {
 
         H1 title = new H1(
-                t("Borrow & Return", "امانت و بازگشت")
+                t("Borrow & Return", "Ø§Ù…Ø§Ù†Øª Ùˆ Ø¨Ø§Ø²Ú¯Ø´Øª")
         );
 
         title.getStyle()
@@ -275,7 +275,7 @@ public class BorrowReturnView extends VerticalLayout {
                 .set("margin", "0");
 
         Button backButton = new Button(
-                t("← Dashboard", "← داشبورد")
+                t("â† Dashboard", "â† Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯")
         );
 
         backButton.addClickListener(event ->
@@ -283,7 +283,7 @@ public class BorrowReturnView extends VerticalLayout {
         );
 
         Button borrowButton = new Button(
-                t("+ Borrow Book", "+ امانت دادن کتاب")
+                t("+ Borrow Book", "+ Ø§Ù…Ø§Ù†Øª Ø¯Ø§Ø¯Ù† Ú©ØªØ§Ø¨")
         );
 
         styleButton(borrowButton);
@@ -301,9 +301,7 @@ public class BorrowReturnView extends VerticalLayout {
 
         header.setWidthFull();
         header.setAlignItems(Alignment.CENTER);
-        header.setFlexWrap(
-                FlexComponent.FlexWrap.WRAP
-        );
+        header.getStyle().set("flex-wrap", "wrap");
 
         header.expand(title);
 
@@ -317,7 +315,7 @@ public class BorrowReturnView extends VerticalLayout {
         Paragraph subtitle = new Paragraph(
                 t(
                         "Manage borrowed books and returned books.",
-                        "کتاب‌های امانت‌داده‌شده و بازگشت‌شده را مدیریت کنید."
+                        "Ú©ØªØ§Ø¨â€ŒÙ‡Ø§ÛŒ Ø§Ù…Ø§Ù†Øªâ€ŒØ¯Ø§Ø¯Ù‡â€ŒØ´Ø¯Ù‡ Ùˆ Ø¨Ø§Ø²Ú¯Ø´Øªâ€ŒØ´Ø¯Ù‡ Ø±Ø§ Ù…Ø¯ÛŒØ±ÛŒØª Ú©Ù†ÛŒØ¯."
                 )
         );
 
@@ -343,22 +341,22 @@ public class BorrowReturnView extends VerticalLayout {
 
         stats.add(
                 createStatCard(
-                        t("Total Records", "مجموع سوابق"),
+                        t("Total Records", "Ù…Ø¬Ù…ÙˆØ¹ Ø³ÙˆØ§Ø¨Ù‚"),
                         totalLabel,
                         "#8EA8C3"
                 ),
                 createStatCard(
-                        t("Borrowed", "امانت‌داده‌شده"),
+                        t("Borrowed", "Ø§Ù…Ø§Ù†Øªâ€ŒØ¯Ø§Ø¯Ù‡â€ŒØ´Ø¯Ù‡"),
                         borrowedLabel,
                         accentColor
                 ),
                 createStatCard(
-                        t("Returned", "بازگشت‌شده"),
+                        t("Returned", "Ø¨Ø§Ø²Ú¯Ø´Øªâ€ŒØ´Ø¯Ù‡"),
                         returnedLabel,
                         "#B4D7CD"
                 ),
                 createStatCard(
-                        t("Overdue", "با تأخیر"),
+                        t("Overdue", "Ø¨Ø§ ØªØ£Ø®ÛŒØ±"),
                         overdueLabel,
                         "#E6A0A0"
                 )
@@ -407,24 +405,24 @@ public class BorrowReturnView extends VerticalLayout {
     private void createGrid() {
 
         bookColumn = grid.addColumn(Borrow::getBookTitle)
-                .setHeader(t("Book", "کتاب"))
+                .setHeader(t("Book", "Ú©ØªØ§Ø¨"))
                 .setAutoWidth(true)
                 .setFlexGrow(1);
 
         memberColumn = grid.addColumn(Borrow::getMemberName)
-                .setHeader(t("Member", "عضو"))
+                .setHeader(t("Member", "Ø¹Ø¶Ùˆ"))
                 .setAutoWidth(true);
 
         borrowDateColumn = grid.addColumn(Borrow::getBorrowDate)
-                .setHeader(t("Borrow Date", "تاریخ امانت"))
+                .setHeader(t("Borrow Date", "ØªØ§Ø±ÛŒØ® Ø§Ù…Ø§Ù†Øª"))
                 .setAutoWidth(true);
 
         dueDateColumn = grid.addColumn(Borrow::getDueDate)
-                .setHeader(t("Due Date", "تاریخ بازگشت"))
+                .setHeader(t("Due Date", "ØªØ§Ø±ÛŒØ® Ø¨Ø§Ø²Ú¯Ø´Øª"))
                 .setAutoWidth(true);
 
         returnDateColumn = grid.addColumn(Borrow::getReturnDate)
-                .setHeader(t("Return Date", "تاریخ بازگشت واقعی"))
+                .setHeader(t("Return Date", "ØªØ§Ø±ÛŒØ® Ø¨Ø§Ø²Ú¯Ø´Øª ÙˆØ§Ù‚Ø¹ÛŒ"))
                 .setAutoWidth(true);
 
         statusColumn = grid.addColumn(
@@ -453,13 +451,13 @@ public class BorrowReturnView extends VerticalLayout {
                     return status;
 
                 })
-        ).setHeader(t("Status", "وضعیت"))
+        ).setHeader(t("Status", "ÙˆØ¶Ø¹ÛŒØª"))
                 .setAutoWidth(true);
 
         actionColumn = grid.addComponentColumn(record -> {
 
             Button returnButton = new Button(
-                    t("Return", "بازگرداندن")
+                    t("Return", "Ø¨Ø§Ø²Ú¯Ø±Ø¯Ø§Ù†Ø¯Ù†")
             );
 
             returnButton.setEnabled(
@@ -479,7 +477,7 @@ public class BorrowReturnView extends VerticalLayout {
 
             return returnButton;
 
-        }).setHeader(t("Action", "عملیات"))
+        }).setHeader(t("Action", "Ø¹Ù…Ù„ÛŒØ§Øª"))
                 .setAutoWidth(true);
 
         grid.setWidthFull();
@@ -491,14 +489,14 @@ public class BorrowReturnView extends VerticalLayout {
     private String getTranslatedStatus(String status) {
 
         if ("Returned".equals(status)) {
-            return t("Returned", "بازگشت‌شده");
+            return t("Returned", "Ø¨Ø§Ø²Ú¯Ø´Øªâ€ŒØ´Ø¯Ù‡");
         }
 
         if ("Overdue".equals(status)) {
-            return t("Overdue", "با تأخیر");
+            return t("Overdue", "Ø¨Ø§ ØªØ£Ø®ÛŒØ±");
         }
 
-        return t("Borrowed", "امانت‌داده‌شده");
+        return t("Borrowed", "Ø§Ù…Ø§Ù†Øªâ€ŒØ¯Ø§Ø¯Ù‡â€ŒØ´Ø¯Ù‡");
     }
 
     // ================= BORROW DIALOG =================
@@ -508,46 +506,46 @@ public class BorrowReturnView extends VerticalLayout {
         Dialog dialog = new Dialog();
 
         dialog.setHeaderTitle(
-                t("Borrow a Book", "امانت دادن کتاب")
+                t("Borrow a Book", "Ø§Ù…Ø§Ù†Øª Ø¯Ø§Ø¯Ù† Ú©ØªØ§Ø¨")
         );
 
         dialog.setWidth("95vw");
         dialog.setMaxWidth("450px");
 
         TextField bookField = new TextField(
-                t("Book Title", "عنوان کتاب")
+                t("Book Title", "Ø¹Ù†ÙˆØ§Ù† Ú©ØªØ§Ø¨")
         );
 
         bookField.setWidthFull();
 
         TextField memberField = new TextField(
-                t("Member Name", "نام عضو")
+                t("Member Name", "Ù†Ø§Ù… Ø¹Ø¶Ùˆ")
         );
 
         memberField.setWidthFull();
 
         DatePicker borrowDate = new DatePicker(
-                t("Borrow Date", "تاریخ امانت")
+                t("Borrow Date", "ØªØ§Ø±ÛŒØ® Ø§Ù…Ø§Ù†Øª")
         );
 
         borrowDate.setValue(LocalDate.now());
         borrowDate.setWidthFull();
 
         DatePicker dueDate = new DatePicker(
-                t("Due Date", "تاریخ بازگشت")
+                t("Due Date", "ØªØ§Ø±ÛŒØ® Ø¨Ø§Ø²Ú¯Ø´Øª")
         );
 
         dueDate.setValue(LocalDate.now().plusDays(14));
         dueDate.setWidthFull();
 
         Button saveButton = new Button(
-                t("Save Borrow", "ثبت امانت")
+                t("Save Borrow", "Ø«Ø¨Øª Ø§Ù…Ø§Ù†Øª")
         );
 
         styleButton(saveButton);
 
         Button cancelButton = new Button(
-                t("Cancel", "لغو")
+                t("Cancel", "Ù„ØºÙˆ")
         );
 
         cancelButton.addClickListener(event ->
@@ -564,7 +562,7 @@ public class BorrowReturnView extends VerticalLayout {
                 Notification.show(
                         t(
                                 "Please complete all fields.",
-                                "لطفاً تمام بخش‌ها را تکمیل کنید."
+                                "Ù„Ø·ÙØ§Ù‹ ØªÙ…Ø§Ù… Ø¨Ø®Ø´â€ŒÙ‡Ø§ Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯."
                         )
                 );
 
@@ -578,7 +576,7 @@ public class BorrowReturnView extends VerticalLayout {
                 Notification.show(
                         t(
                                 "Due date cannot be before borrow date.",
-                                "تاریخ بازگشت نمی‌تواند قبل از تاریخ امانت باشد."
+                                "ØªØ§Ø±ÛŒØ® Ø¨Ø§Ø²Ú¯Ø´Øª Ù†Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ø¯ Ù‚Ø¨Ù„ Ø§Ø² ØªØ§Ø±ÛŒØ® Ø§Ù…Ø§Ù†Øª Ø¨Ø§Ø´Ø¯."
                         )
                 );
 
@@ -603,7 +601,7 @@ public class BorrowReturnView extends VerticalLayout {
             Notification.show(
                     t(
                             "Book borrowed successfully!",
-                            "کتاب موفقانه به امانت داده شد!"
+                            "Ú©ØªØ§Ø¨ Ù…ÙˆÙÙ‚Ø§Ù†Ù‡ Ø¨Ù‡ Ø§Ù…Ø§Ù†Øª Ø¯Ø§Ø¯Ù‡ Ø´Ø¯!"
                     )
             );
         });
@@ -615,9 +613,7 @@ public class BorrowReturnView extends VerticalLayout {
                 );
 
         buttons.setWidthFull();
-        buttons.setFlexWrap(
-                FlexComponent.FlexWrap.WRAP
-        );
+        buttons.getStyle().set("flex-wrap", "wrap");
 
         VerticalLayout form = new VerticalLayout(
                 bookField,
@@ -649,7 +645,7 @@ public class BorrowReturnView extends VerticalLayout {
         Notification.show(
                 t(
                         "Book returned successfully!",
-                        "کتاب موفقانه بازگردانده شد!"
+                        "Ú©ØªØ§Ø¨ Ù…ÙˆÙÙ‚Ø§Ù†Ù‡ Ø¨Ø§Ø²Ú¯Ø±Ø¯Ø§Ù†Ø¯Ù‡ Ø´Ø¯!"
                 )
         );
     }

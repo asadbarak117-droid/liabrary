@@ -1,4 +1,4 @@
-
+﻿
 package com.example;
 
 import java.util.List;
@@ -68,10 +68,10 @@ public class BookView extends VerticalLayout {
                 .set("box-sizing", "border-box")
                 .set("overflow-x", "hidden");
 
-        titleField.setLabel(t("Book Title", "عنوان کتاب"));
-        authorField.setLabel(t("Author", "نویسنده"));
-        categoryField.setLabel(t("Category", "دسته‌بندی"));
-        statusField.setLabel(t("Status", "وضعیت"));
+        titleField.setLabel(t("Book Title", "Ø¹Ù†ÙˆØ§Ù† Ú©ØªØ§Ø¨"));
+        authorField.setLabel(t("Author", "Ù†ÙˆÛŒØ³Ù†Ø¯Ù‡"));
+        categoryField.setLabel(t("Category", "Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ"));
+        statusField.setLabel(t("Status", "ÙˆØ¶Ø¹ÛŒØª"));
 
         titleField.setWidthFull();
         authorField.setWidthFull();
@@ -86,10 +86,10 @@ public class BookView extends VerticalLayout {
                 createHeader(),
                 new Paragraph(t(
                         "Manage, organize and track all library books.",
-                        "تمام کتاب‌های کتابخانه را مدیریت و پیگیری کنید."
+                        "ØªÙ…Ø§Ù… Ú©ØªØ§Ø¨â€ŒÙ‡Ø§ÛŒ Ú©ØªØ§Ø¨Ø®Ø§Ù†Ù‡ Ø±Ø§ Ù…Ø¯ÛŒØ±ÛŒØª Ùˆ Ù¾ÛŒÚ¯ÛŒØ±ÛŒ Ú©Ù†ÛŒØ¯."
                 )),
                 statistics,
-                new H2(t("All Books", "تمام کتاب‌ها")),
+                new H2(t("All Books", "ØªÙ…Ø§Ù… Ú©ØªØ§Ø¨â€ŒÙ‡Ø§")),
                 grid
         );
 
@@ -142,7 +142,7 @@ public class BookView extends VerticalLayout {
     private String t(String english, String dari) {
 
         if (language.equalsIgnoreCase("Dari")
-                || language.equalsIgnoreCase("فارسی")) {
+                || language.equalsIgnoreCase("ÙØ§Ø±Ø³ÛŒ")) {
             return dari;
         }
 
@@ -220,7 +220,7 @@ public class BookView extends VerticalLayout {
     private HorizontalLayout createHeader() {
 
         Button backButton = new Button(
-                t("← Dashboard", "← داشبورد")
+                t("â† Dashboard", "â† Ø¯Ø§Ø´Ø¨ÙˆØ±Ø¯")
         );
 
         backButton.addClickListener(event ->
@@ -228,7 +228,7 @@ public class BookView extends VerticalLayout {
         );
 
         H1 pageTitle = new H1(
-                t("Book Management", "مدیریت کتاب‌ها")
+                t("Book Management", "Ù…Ø¯ÛŒØ±ÛŒØª Ú©ØªØ§Ø¨â€ŒÙ‡Ø§")
         );
 
         pageTitle.getStyle()
@@ -237,7 +237,7 @@ public class BookView extends VerticalLayout {
                 .set("font-size", "clamp(20px, 4vw, 30px)");
 
         Button addButton = new Button(
-                t("+ Add New Book", "+ افزودن کتاب")
+                t("+ Add New Book", "+ Ø§ÙØ²ÙˆØ¯Ù† Ú©ØªØ§Ø¨")
         );
 
         styleButton(addButton);
@@ -255,7 +255,7 @@ public class BookView extends VerticalLayout {
 
         header.setWidthFull();
         header.setAlignItems(Alignment.CENTER);
-        header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        header.getStyle().set("flex-wrap", "wrap");
         header.setSpacing(true);
 
         header.expand(pageTitle);
@@ -279,15 +279,15 @@ public class BookView extends VerticalLayout {
 
         stats.add(
                 createCard(
-                        t("Total Books", "مجموع کتاب‌ها"),
+                        t("Total Books", "Ù…Ø¬Ù…ÙˆØ¹ Ú©ØªØ§Ø¨â€ŒÙ‡Ø§"),
                         totalBooks
                 ),
                 createCard(
-                        t("Available Books", "کتاب‌های موجود"),
+                        t("Available Books", "Ú©ØªØ§Ø¨â€ŒÙ‡Ø§ÛŒ Ù…ÙˆØ¬ÙˆØ¯"),
                         availableBooks
                 ),
                 createCard(
-                        t("Borrowed Books", "کتاب‌های امانت‌داده‌شده"),
+                        t("Borrowed Books", "Ú©ØªØ§Ø¨â€ŒÙ‡Ø§ÛŒ Ø§Ù…Ø§Ù†Øªâ€ŒØ¯Ø§Ø¯Ù‡â€ŒØ´Ø¯Ù‡"),
                         borrowedBooks
                 )
         );
@@ -334,26 +334,26 @@ public class BookView extends VerticalLayout {
     private void createBookTable() {
 
         titleColumn = grid.addColumn(Book::getTitle)
-                .setHeader(t("Book Title", "عنوان کتاب"))
+                .setHeader(t("Book Title", "Ø¹Ù†ÙˆØ§Ù† Ú©ØªØ§Ø¨"))
                 .setAutoWidth(true)
                 .setFlexGrow(1);
 
         authorColumn = grid.addColumn(Book::getAuthor)
-                .setHeader(t("Author", "نویسنده"))
+                .setHeader(t("Author", "Ù†ÙˆÛŒØ³Ù†Ø¯Ù‡"))
                 .setAutoWidth(true);
 
         categoryColumn = grid.addColumn(Book::getCategory)
-                .setHeader(t("Category", "دسته‌بندی"))
+                .setHeader(t("Category", "Ø¯Ø³ØªÙ‡â€ŒØ¨Ù†Ø¯ÛŒ"))
                 .setAutoWidth(true);
 
         statusColumn = grid.addColumn(Book::getStatus)
-                .setHeader(t("Status", "وضعیت"))
+                .setHeader(t("Status", "ÙˆØ¶Ø¹ÛŒØª"))
                 .setAutoWidth(true);
 
         grid.addComponentColumn(book -> {
 
             Button editButton = new Button(
-                    t("Edit", "ویرایش")
+                    t("Edit", "ÙˆÛŒØ±Ø§ÛŒØ´")
             );
 
             editButton.addClickListener(event ->
@@ -361,7 +361,7 @@ public class BookView extends VerticalLayout {
             );
 
             Button deleteButton = new Button(
-                    t("Delete", "حذف")
+                    t("Delete", "Ø­Ø°Ù")
             );
 
             deleteButton.addClickListener(event -> {
@@ -371,7 +371,7 @@ public class BookView extends VerticalLayout {
                 Notification.show(
                         t(
                                 "Book deleted successfully!",
-                                "کتاب موفقانه حذف شد!"
+                                "Ú©ØªØ§Ø¨ Ù…ÙˆÙÙ‚Ø§Ù†Ù‡ Ø­Ø°Ù Ø´Ø¯!"
                         )
                 );
 
@@ -388,13 +388,11 @@ public class BookView extends VerticalLayout {
                     );
 
             actions.setSpacing(true);
-            actions.setFlexWrap(
-                    FlexComponent.FlexWrap.WRAP
-            );
+            actions.getStyle().set("flex-wrap", "wrap");
 
             return actions;
 
-        }).setHeader(t("Actions", "عملیات"))
+        }).setHeader(t("Actions", "Ø¹Ù…Ù„ÛŒØ§Øª"))
                 .setAutoWidth(true);
 
         grid.setWidthFull();
@@ -421,11 +419,11 @@ public class BookView extends VerticalLayout {
         statusField.setValue("Available");
 
         H2 heading = new H2(
-                t("Add New Book", "افزودن کتاب جدید")
+                t("Add New Book", "Ø§ÙØ²ÙˆØ¯Ù† Ú©ØªØ§Ø¨ Ø¬Ø¯ÛŒØ¯")
         );
 
         Button saveButton = new Button(
-                t("Save Book", "ذخیره کتاب")
+                t("Save Book", "Ø°Ø®ÛŒØ±Ù‡ Ú©ØªØ§Ø¨")
         );
 
         styleButton(saveButton);
@@ -435,7 +433,7 @@ public class BookView extends VerticalLayout {
         );
 
         Button cancelButton = new Button(
-                t("Cancel", "لغو")
+                t("Cancel", "Ù„ØºÙˆ")
         );
 
         cancelButton.addClickListener(event ->
@@ -449,9 +447,7 @@ public class BookView extends VerticalLayout {
                 );
 
         buttons.setWidthFull();
-        buttons.setFlexWrap(
-                FlexComponent.FlexWrap.WRAP
-        );
+        buttons.getStyle().set("flex-wrap", "wrap");
 
         VerticalLayout form = new VerticalLayout(
                 heading,
@@ -507,11 +503,11 @@ public class BookView extends VerticalLayout {
         );
 
         H2 heading = new H2(
-                t("Edit Book", "ویرایش کتاب")
+                t("Edit Book", "ÙˆÛŒØ±Ø§ÛŒØ´ Ú©ØªØ§Ø¨")
         );
 
         Button updateButton = new Button(
-                t("Update Book", "به‌روزرسانی کتاب")
+                t("Update Book", "Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ú©ØªØ§Ø¨")
         );
 
         styleButton(updateButton);
@@ -521,7 +517,7 @@ public class BookView extends VerticalLayout {
         );
 
         Button cancelButton = new Button(
-                t("Cancel", "لغو")
+                t("Cancel", "Ù„ØºÙˆ")
         );
 
         cancelButton.addClickListener(event ->
@@ -535,9 +531,7 @@ public class BookView extends VerticalLayout {
                 );
 
         buttons.setWidthFull();
-        buttons.setFlexWrap(
-                FlexComponent.FlexWrap.WRAP
-        );
+        buttons.getStyle().set("flex-wrap", "wrap");
 
         VerticalLayout form = new VerticalLayout(
                 heading,
@@ -577,7 +571,7 @@ public class BookView extends VerticalLayout {
             Notification.show(
                     t(
                             "Please fill in all fields.",
-                            "لطفاً تمام فیلدها را تکمیل کنید."
+                            "Ù„Ø·ÙØ§Ù‹ ØªÙ…Ø§Ù… ÙÛŒÙ„Ø¯Ù‡Ø§ Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ú©Ù†ÛŒØ¯."
                     )
             );
 
@@ -599,7 +593,7 @@ public class BookView extends VerticalLayout {
             Notification.show(
                     t(
                             "Book added successfully!",
-                            "کتاب موفقانه اضافه شد!"
+                            "Ú©ØªØ§Ø¨ Ù…ÙˆÙÙ‚Ø§Ù†Ù‡ Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯!"
                     )
             );
 
@@ -615,7 +609,7 @@ public class BookView extends VerticalLayout {
             Notification.show(
                     t(
                             "Book updated successfully!",
-                            "کتاب موفقانه به‌روزرسانی شد!"
+                            "Ú©ØªØ§Ø¨ Ù…ÙˆÙÙ‚Ø§Ù†Ù‡ Ø¨Ù‡â€ŒØ±ÙˆØ²Ø±Ø³Ø§Ù†ÛŒ Ø´Ø¯!"
                     )
             );
         }
