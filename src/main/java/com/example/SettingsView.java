@@ -11,7 +11,6 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
@@ -119,12 +118,12 @@ public class SettingsView extends VerticalLayout {
         );
 
         if (header != null) {
-            header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
-            header.setAlignItems(FlexComponent.Alignment.CENTER);
+            header.getStyle().set("flex-wrap", "wrap");
+            header.setAlignItems(Alignment.CENTER);
         }
 
         if (actions != null) {
-            actions.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+            actions.getStyle().set("flex-wrap", "wrap");
             actions.setWidthFull();
 
             if (mobile) {
@@ -170,7 +169,7 @@ public class SettingsView extends VerticalLayout {
         header.setAlignItems(Alignment.CENTER);
         header.setSpacing(true);
         header.setWidthFull();
-        header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        header.getStyle().set("flex-wrap", "wrap");
 
         subtitle = new Paragraph(
                 "Manage your library system preferences."
@@ -282,7 +281,7 @@ public class SettingsView extends VerticalLayout {
 
         actions.setAlignItems(Alignment.CENTER);
         actions.setSpacing(true);
-        actions.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        actions.getStyle().set("flex-wrap", "wrap");
 
         add(
                 header,

@@ -1,6 +1,7 @@
 
 package com.example;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -9,12 +10,10 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.router.Route;
 
 import java.util.List;
@@ -126,12 +125,12 @@ public class MemberView extends VerticalLayout {
         setSpacing(!mobile);
 
         if (header != null) {
-            header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
-            header.setAlignItems(FlexComponent.Alignment.CENTER);
+            header.getStyle().set("flex-wrap", "wrap");
+            header.setAlignItems(Alignment.CENTER);
         }
 
         if (statistics != null) {
-            statistics.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+            statistics.getStyle().set("flex-wrap", "wrap");
         }
 
         if (idColumn != null) {
@@ -247,8 +246,8 @@ public class MemberView extends VerticalLayout {
         header = new HorizontalLayout(backButton, pageTitle, addButton);
 
         header.setWidthFull();
-        header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
-        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        header.getStyle().set("flex-wrap", "wrap");
+        header.setAlignItems(Alignment.CENTER);
 
         header.expand(pageTitle);
 
@@ -274,7 +273,7 @@ public class MemberView extends VerticalLayout {
 
         statistics = new HorizontalLayout();
         statistics.setWidthFull();
-        statistics.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        statistics.getStyle().set("flex-wrap", "wrap");
 
         statistics.add(
                 createCard(t("Total Members", "مجموع اعضا"), totalMembers),
@@ -373,7 +372,7 @@ public class MemberView extends VerticalLayout {
             );
 
             actions.setSpacing(true);
-            actions.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+            actions.getStyle().set("flex-wrap", "wrap");
 
             return actions;
 
@@ -446,7 +445,7 @@ public class MemberView extends VerticalLayout {
         );
 
         buttons.setWidthFull();
-        buttons.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        buttons.getStyle().set("flex-wrap", "wrap");
 
         VerticalLayout form = new VerticalLayout(
                 heading,
