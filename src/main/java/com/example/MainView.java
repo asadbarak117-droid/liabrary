@@ -6,9 +6,9 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.vaadin.flow.component.AttachEvent;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
@@ -17,7 +17,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent.Alignment;
 import com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.router.Route;
 
 @Route("")
@@ -39,13 +38,8 @@ public class MainView extends HorizontalLayout {
 
     private final Dialog mobileMenu = new Dialog();
 
-    private FormLayout statisticsLayout;
-    private FormLayout actionsLayout;
-
     private Button toggleButton;
     private H1 dashboardTitle;
-
-    private boolean mobileLayout = false;
 
     private String accentColor = "#F47321";
     private String currentTheme = "Light";
@@ -77,6 +71,7 @@ public class MainView extends HorizontalLayout {
                 .set("background", background)
                 .set("font-family", "Arial, sans-serif")
                 .set("overflow", "hidden")
+                .set("min-width", "0")
                 .set("box-sizing", "border-box");
 
         createSidebar();
@@ -87,10 +82,13 @@ public class MainView extends HorizontalLayout {
 
         setFlexGrow(1, content);
 
+        // Important: content uses only the remaining available width.
         content.getStyle()
                 .set("flex", "1 1 0")
+                .set("width", "0")
                 .set("min-width", "0")
-                .set("width", "100%");
+                .set("max-width", "100%")
+                .set("box-sizing", "border-box");
 
         content.setHeightFull();
     }
@@ -101,7 +99,7 @@ public class MainView extends HorizontalLayout {
     protected void onAttach(AttachEvent event) {
         super.onAttach(event);
 
-        UI ui = event.getUI();
+        var ui = event.getUI();
 
         ui.getPage().retrieveExtendedClientDetails(details ->
                 applyResponsiveLayout(details.getWindowInnerWidth()));
@@ -112,22 +110,22 @@ public class MainView extends HorizontalLayout {
 
     private void applyResponsiveLayout(int width) {
 
+        if (dashboardTitle == null || toggleButton == null) {
+            return;
+        }
+
         if (width < 600) {
 
             // PHONE
 
-            mobileLayout = true;
-
             sidebar.setVisible(false);
-            mobileMenu.close();
 
             content.getStyle()
-                    .set("width", "100%")
-                    .set("max-width", "100%")
-                    .set("min-width", "0")
                     .set("padding", width < 380 ? "12px" : "16px")
                     .set("gap", "14px")
-                    .set("box-sizing", "border-box");
+                    .set("width", "0")
+                    .set("min-width", "0")
+                    .set("max-width", "100%");
 
             dashboardTitle.getStyle()
                     .set("font-size", width < 380 ? "19px" : "22px");
@@ -138,22 +136,21 @@ public class MainView extends HorizontalLayout {
 
             // TABLET
 
-            mobileLayout = false;
-
             mobileMenu.close();
 
             sidebar.setVisible(true);
             sidebar.setWidth("210px");
 
             sidebar.getStyle()
-                    .set("position", "relative")
                     .set("width", "210px")
-                    .set("height", "100%")
+                    .set("min-width", "210px")
+                    .set("max-width", "210px")
                     .set("flex-shrink", "0");
 
             content.getStyle()
                     .set("padding", "20px")
                     .set("gap", "16px")
+                    .set("width", "0")
                     .set("min-width", "0");
 
             dashboardTitle.getStyle()
@@ -165,22 +162,21 @@ public class MainView extends HorizontalLayout {
 
             // DESKTOP
 
-            mobileLayout = false;
-
             mobileMenu.close();
 
             sidebar.setVisible(true);
             sidebar.setWidth("250px");
 
             sidebar.getStyle()
-                    .set("position", "relative")
                     .set("width", "250px")
-                    .set("height", "100%")
+                    .set("min-width", "250px")
+                    .set("max-width", "250px")
                     .set("flex-shrink", "0");
 
             content.getStyle()
                     .set("padding", "30px")
                     .set("gap", "20px")
+                    .set("width", "0")
                     .set("min-width", "0");
 
             dashboardTitle.getStyle()
@@ -270,20 +266,16 @@ public class MainView extends HorizontalLayout {
                 logo,
                 menuLabel,
                 createMenuButton(
-                        t("⌂   Dashboard", "⌂   داشبورد"),
-                        ""),
+                        t("⌂   Dashboard", "⌂   داشبورد"), ""),
                 createMenuButton(
-                        t("▤   Books", "▤   کتاب‌ها"),
-                        "books"),
+                        t("▤   Books", "▤   کتاب‌ها"), "books"),
                 createMenuButton(
-                        t("♙   Members", "♙   اعضا"),
-                        "members"),
+                        t("♙   Members", "♙   اعضا"), "members"),
                 createMenuButton(
                         t("⇄   Borrow & Return", "⇄   امانت و برگشت"),
                         "borrow-return"),
                 createMenuButton(
-                        t("⚙   Settings", "⚙   تنظیمات"),
-                        "settings")
+                        t("⚙   Settings", "⚙   تنظیمات"), "settings")
         );
     }
 
@@ -294,7 +286,7 @@ public class MainView extends HorizontalLayout {
         button.setWidthFull();
 
         button.getStyle()
-                .set("background", WHITE.equals(text) ? WHITE : "transparent")
+                .set("background", "transparent")
                 .set("color", WHITE)
                 .set("text-align", "left")
                 .set("border", "none")
@@ -303,7 +295,8 @@ public class MainView extends HorizontalLayout {
                 .set("font-size", "14px")
                 .set("font-weight", "500")
                 .set("cursor", "pointer")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("white-space", "normal");
 
         button.addClickListener(event ->
                 getUI().ifPresent(ui -> {
@@ -321,7 +314,7 @@ public class MainView extends HorizontalLayout {
         return button;
     }
 
-    // MOBILE DRAWER
+    // MOBILE MENU
 
     private void createMobileMenu() {
 
@@ -352,7 +345,7 @@ public class MainView extends HorizontalLayout {
 
     private void createMainContent() {
 
-        content.setSizeFull();
+        content.setHeightFull();
         content.setPadding(true);
         content.setSpacing(true);
 
@@ -410,9 +403,10 @@ public class MainView extends HorizontalLayout {
         subtitle.getStyle()
                 .set("color", mutedColor)
                 .set("font-size", "15px")
-                .set("overflow-wrap", "anywhere");
+                .set("overflow-wrap", "anywhere")
+                .set("max-width", "100%");
 
-        statisticsLayout = createStatistics();
+        FormLayout statistics = createStatistics();
 
         H2 dueTitle = new H2(
                 t("Books Due for Return", "کتاب‌های قابل برگشت"));
@@ -435,21 +429,21 @@ public class MainView extends HorizontalLayout {
 
         styleSectionTitle(actionsTitle);
 
-        actionsLayout = createActions();
+        FormLayout actions = createActions();
 
         content.add(
                 header,
                 subtitle,
-                statisticsLayout,
+                statistics,
                 dueTitle,
                 dueDescription,
                 dueList,
                 actionsTitle,
-                actionsLayout
+                actions
         );
     }
 
-    // RESPONSIVE STATISTICS
+    // STATISTICS
 
     private FormLayout createStatistics() {
 
@@ -474,32 +468,30 @@ public class MainView extends HorizontalLayout {
         statistics.setWidthFull();
 
         statistics.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("0px", 1),
                 new FormLayout.ResponsiveStep("480px", 2),
                 new FormLayout.ResponsiveStep("1024px", 4)
         );
 
         statistics.getStyle()
                 .set("gap", "12px")
-                .set("min-width", "0");
+                .set("width", "100%")
+                .set("min-width", "0")
+                .set("box-sizing", "border-box");
 
         statistics.add(
                 createCard(
                         t("Total Books", "مجموع کتاب‌ها"),
-                        String.valueOf(totalBooks),
-                        BLUE),
+                        String.valueOf(totalBooks), BLUE),
                 createCard(
                         t("Total Members", "مجموع اعضا"),
-                        String.valueOf(totalMembers),
-                        "#B4D7CD"),
+                        String.valueOf(totalMembers), "#B4D7CD"),
                 createCard(
                         t("Borrowed Books", "کتاب‌های امانتی"),
-                        String.valueOf(borrowedBooks),
-                        accentColor),
+                        String.valueOf(borrowedBooks), accentColor),
                 createCard(
                         t("Available Books", "کتاب‌های موجود"),
-                        String.valueOf(availableBooks),
-                        "#8DBFA8")
+                        String.valueOf(availableBooks), "#8DBFA8")
         );
 
         return statistics;
@@ -540,7 +532,8 @@ public class MainView extends HorizontalLayout {
                 .set("box-shadow", "0 4px 12px rgba(38,56,74,0.06)")
                 .set("box-sizing", "border-box")
                 .set("overflow", "hidden")
-                .set("min-width", "0");
+                .set("min-width", "0")
+                .set("max-width", "100%");
 
         return card;
     }
@@ -568,7 +561,8 @@ public class MainView extends HorizontalLayout {
                 .set("box-shadow", "0 4px 12px rgba(38,56,74,0.06)")
                 .set("box-sizing", "border-box")
                 .set("overflow", "hidden")
-                .set("min-width", "0");
+                .set("min-width", "0")
+                .set("max-width", "100%");
 
         List<Borrow> activeBorrows = borrowService.getAllBorrows()
                 .stream()
@@ -686,12 +680,13 @@ public class MainView extends HorizontalLayout {
                 .set("box-sizing", "border-box")
                 .set("flex-wrap", "wrap")
                 .set("gap", "8px")
-                .set("min-width", "0");
+                .set("min-width", "0")
+                .set("max-width", "100%");
 
         return row;
     }
 
-    // RESPONSIVE QUICK ACTIONS
+    // QUICK ACTIONS
 
     private FormLayout createActions() {
 
@@ -700,21 +695,21 @@ public class MainView extends HorizontalLayout {
         actions.setWidthFull();
 
         actions.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("0px", 1),
                 new FormLayout.ResponsiveStep("700px", 3)
         );
 
         actions.getStyle()
                 .set("gap", "12px")
-                .set("min-width", "0");
+                .set("min-width", "0")
+                .set("width", "100%")
+                .set("box-sizing", "border-box");
 
         actions.add(
                 createActionButton(
-                        t("Manage Books", "مدیریت کتاب‌ها"),
-                        "books"),
+                        t("Manage Books", "مدیریت کتاب‌ها"), "books"),
                 createActionButton(
-                        t("Manage Members", "مدیریت اعضا"),
-                        "members"),
+                        t("Manage Members", "مدیریت اعضا"), "members"),
                 createActionButton(
                         t("Borrow & Return", "امانت و برگشت"),
                         "borrow-return")
