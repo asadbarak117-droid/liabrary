@@ -3,6 +3,7 @@ package com.example;
 
 import java.util.List;
 
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -10,6 +11,7 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
@@ -56,6 +58,9 @@ public class SettingsView extends VerticalLayout {
     private Button saveButton;
     private Button resetButton;
 
+    private HorizontalLayout header;
+    private HorizontalLayout actions;
+
     private String currentTheme = "Light";
     private String currentAccent = ORANGE;
     private int currentFontSize = 16;
@@ -74,7 +79,8 @@ public class SettingsView extends VerticalLayout {
                 .set("padding", "30px")
                 .set("font-family", "Arial, sans-serif")
                 .set("overflow", "auto")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0");
 
         createForm();
 
@@ -83,6 +89,64 @@ public class SettingsView extends VerticalLayout {
         addAppearanceListeners();
 
         applyAppearance();
+    }
+
+    @Override
+    protected void onAttach(AttachEvent event) {
+        super.onAttach(event);
+
+        event.getUI().getPage().retrieveExtendedClientDetails(
+                details -> applyResponsiveLayout(
+                        details.getWindowInnerWidth()
+                )
+        );
+
+        event.getUI().getPage().addBrowserWindowResizeListener(
+                resizeEvent -> applyResponsiveLayout(resizeEvent.getWidth())
+        );
+    }
+
+    // RESPONSIVE LAYOUT
+
+    private void applyResponsiveLayout(int width) {
+
+        boolean mobile = width < 600;
+        boolean tablet = width >= 600 && width < 1024;
+
+        getStyle().set(
+                "padding",
+                mobile ? "12px" : tablet ? "20px" : "30px"
+        );
+
+        if (header != null) {
+            header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+            header.setAlignItems(FlexComponent.Alignment.CENTER);
+        }
+
+        if (actions != null) {
+            actions.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+            actions.setWidthFull();
+
+            if (mobile) {
+                resetButton.setWidthFull();
+                saveButton.setWidthFull();
+            } else {
+                resetButton.setWidth(null);
+                saveButton.setWidth(null);
+            }
+        }
+
+        if (generalCard != null) {
+            generalCard.setWidthFull();
+        }
+
+        if (adminCard != null) {
+            adminCard.setWidthFull();
+        }
+
+        if (borrowingCard != null) {
+            borrowingCard.setWidthFull();
+        }
     }
 
     // CREATE FORM
@@ -97,12 +161,16 @@ public class SettingsView extends VerticalLayout {
 
         pageTitle = new H1("Settings");
 
-        HorizontalLayout header =
-                new HorizontalLayout(backButton, pageTitle);
+        pageTitle.getStyle()
+                .set("margin", "0")
+                .set("font-size", "clamp(22px, 4vw, 32px)");
+
+        header = new HorizontalLayout(backButton, pageTitle);
 
         header.setAlignItems(Alignment.CENTER);
         header.setSpacing(true);
         header.setWidthFull();
+        header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
 
         subtitle = new Paragraph(
                 "Manage your library system preferences."
@@ -210,10 +278,11 @@ public class SettingsView extends VerticalLayout {
                 event -> resetSettings()
         );
 
-        HorizontalLayout actions =
-                new HorizontalLayout(resetButton, saveButton);
+        actions = new HorizontalLayout(resetButton, saveButton);
 
         actions.setAlignItems(Alignment.CENTER);
+        actions.setSpacing(true);
+        actions.setFlexWrap(FlexComponent.FlexWrap.WRAP);
 
         add(
                 header,
@@ -367,7 +436,8 @@ public class SettingsView extends VerticalLayout {
                 .set("padding", "22px")
                 .set("box-shadow",
                         "0 4px 12px rgba(38,56,74,0.08)")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0");
 
         return card;
     }
@@ -419,7 +489,8 @@ public class SettingsView extends VerticalLayout {
 
         pageTitle.getStyle()
                 .set("color", textColor)
-                .set("font-size", (currentFontSize + 14) + "px");
+                .set("font-size", "clamp(22px, 4vw, " +
+                        (currentFontSize + 14) + "px)");
 
         subtitle.getStyle()
                 .set("color", mutedColor)
@@ -539,7 +610,6 @@ public class SettingsView extends VerticalLayout {
 
             Notification.show("Settings saved successfully!");
 
-            // Reopen dashboard to load the newly saved settings.
             getUI().ifPresent(ui -> ui.navigate(MainView.class));
 
         } catch (Exception e) {

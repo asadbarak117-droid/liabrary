@@ -9,10 +9,12 @@ import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.router.Route;
 
 import java.util.List;
@@ -37,6 +39,17 @@ public class MemberView extends VerticalLayout {
 
     private final ComboBox<String> membershipField = new ComboBox<>();
     private final ComboBox<String> statusField = new ComboBox<>();
+
+    private Grid.Column<Member> idColumn;
+    private Grid.Column<Member> nameColumn;
+    private Grid.Column<Member> emailColumn;
+    private Grid.Column<Member> phoneColumn;
+    private Grid.Column<Member> membershipColumn;
+    private Grid.Column<Member> statusColumn;
+    private Grid.Column<Member> actionsColumn;
+
+    private HorizontalLayout header;
+    private HorizontalLayout statistics;
 
     private Member editingMember;
 
@@ -64,6 +77,12 @@ public class MemberView extends VerticalLayout {
         membershipField.setLabel(t("Membership Type", "نوع عضویت"));
         statusField.setLabel(t("Status", "وضعیت"));
 
+        nameField.setWidthFull();
+        emailField.setWidthFull();
+        phoneField.setWidthFull();
+        membershipField.setWidthFull();
+        statusField.setWidthFull();
+
         createGrid();
 
         add(
@@ -77,6 +96,73 @@ public class MemberView extends VerticalLayout {
         setFlexGrow(1, grid);
 
         refreshMembers();
+    }
+
+    @Override
+    protected void onAttach(AttachEvent event) {
+        super.onAttach(event);
+
+        event.getUI().getPage().retrieveExtendedClientDetails(
+                details -> applyResponsiveLayout(
+                        details.getWindowInnerWidth()
+                )
+        );
+
+        event.getUI().getPage().addBrowserWindowResizeListener(
+                resizeEvent -> applyResponsiveLayout(resizeEvent.getWidth())
+        );
+    }
+
+    private void applyResponsiveLayout(int width) {
+
+        boolean mobile = width < 600;
+        boolean tablet = width >= 600 && width < 1024;
+
+        getStyle().set(
+                "padding",
+                mobile ? "12px" : tablet ? "20px" : "30px"
+        );
+
+        setSpacing(!mobile);
+
+        if (header != null) {
+            header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+            header.setAlignItems(FlexComponent.Alignment.CENTER);
+        }
+
+        if (statistics != null) {
+            statistics.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        }
+
+        if (idColumn != null) {
+            idColumn.setVisible(!mobile);
+        }
+
+        if (emailColumn != null) {
+            emailColumn.setVisible(!mobile);
+        }
+
+        if (phoneColumn != null) {
+            phoneColumn.setVisible(!mobile);
+        }
+
+        if (membershipColumn != null) {
+            membershipColumn.setVisible(!mobile);
+        }
+
+        if (nameColumn != null) {
+            nameColumn.setVisible(true);
+        }
+
+        if (statusColumn != null) {
+            statusColumn.setVisible(true);
+        }
+
+        if (actionsColumn != null) {
+            actionsColumn.setVisible(true);
+        }
+
+        grid.getStyle().set("min-width", "0");
     }
 
     private void loadSettings() {
@@ -121,13 +207,15 @@ public class MemberView extends VerticalLayout {
                 .set("background", background)
                 .set("color", textColor)
                 .set("padding", "30px")
-                .set("font-family", "Arial");
+                .set("font-family", "Arial")
+                .set("box-sizing", "border-box");
 
         grid.getStyle()
                 .set("background", cardBackground)
                 .set("color", textColor)
                 .set("border", "1px solid " + borderColor)
-                .set("border-radius", "12px");
+                .set("border-radius", "12px")
+                .set("min-width", "0");
 
         memberDialog.getElement().getStyle()
                 .set("background", cardBackground)
@@ -149,19 +237,19 @@ public class MemberView extends VerticalLayout {
 
         pageTitle.getStyle()
                 .set("color", darkTheme ? "#F8FAFC" : "#26384A")
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("font-size", "clamp(20px, 4vw, 30px)");
 
         Button addButton = new Button(t("+ Add New Member", "+ افزودن عضو"));
-
         styleButton(addButton);
-
         addButton.addClickListener(event -> openAddDialog());
 
-        HorizontalLayout header =
-                new HorizontalLayout(backButton, pageTitle, addButton);
+        header = new HorizontalLayout(backButton, pageTitle, addButton);
 
         header.setWidthFull();
-        header.setAlignItems(Alignment.CENTER);
+        header.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+
         header.expand(pageTitle);
 
         return header;
@@ -184,8 +272,9 @@ public class MemberView extends VerticalLayout {
 
     private HorizontalLayout createStatistics() {
 
-        HorizontalLayout statistics = new HorizontalLayout();
+        statistics = new HorizontalLayout();
         statistics.setWidthFull();
+        statistics.setFlexWrap(FlexComponent.FlexWrap.WRAP);
 
         statistics.add(
                 createCard(t("Total Members", "مجموع اعضا"), totalMembers),
@@ -206,7 +295,8 @@ public class MemberView extends VerticalLayout {
 
         number.getStyle()
                 .set("color", accentColor)
-                .set("font-size", "28px");
+                .set("font-size", "28px")
+                .set("margin", "0");
 
         VerticalLayout card = new VerticalLayout(title, number);
 
@@ -218,7 +308,9 @@ public class MemberView extends VerticalLayout {
                 .set("background", darkTheme ? "#1E293B" : "white")
                 .set("border", "1px solid " + (darkTheme ? "#334155" : "#B4D7CD"))
                 .set("border-radius", "12px")
-                .set("padding", "20px");
+                .set("padding", "16px")
+                .set("box-sizing", "border-box")
+                .set("min-width", "180px");
 
         return card;
     }
@@ -228,39 +320,40 @@ public class MemberView extends VerticalLayout {
         H2 title = new H2(t("All Members", "تمام اعضا"));
 
         title.getStyle()
-                .set("color", darkTheme ? "#F8FAFC" : "#26384A");
+                .set("color", darkTheme ? "#F8FAFC" : "#26384A")
+                .set("font-size", "20px");
 
         return title;
     }
 
     private void createGrid() {
 
-        grid.addColumn(Member::getId)
+        idColumn = grid.addColumn(Member::getId)
                 .setHeader(t("Member ID", "شناسه عضو"))
                 .setAutoWidth(true);
 
-        grid.addColumn(Member::getFullName)
+        nameColumn = grid.addColumn(Member::getFullName)
                 .setHeader(t("Full Name", "نام کامل"))
                 .setAutoWidth(true)
                 .setFlexGrow(1);
 
-        grid.addColumn(Member::getEmail)
+        emailColumn = grid.addColumn(Member::getEmail)
                 .setHeader(t("Email", "ایمیل"))
                 .setAutoWidth(true);
 
-        grid.addColumn(Member::getPhone)
+        phoneColumn = grid.addColumn(Member::getPhone)
                 .setHeader(t("Phone", "تلفن"))
                 .setAutoWidth(true);
 
-        grid.addColumn(Member::getMembership)
+        membershipColumn = grid.addColumn(Member::getMembership)
                 .setHeader(t("Membership", "عضویت"))
                 .setAutoWidth(true);
 
-        grid.addColumn(Member::getStatus)
+        statusColumn = grid.addColumn(Member::getStatus)
                 .setHeader(t("Status", "وضعیت"))
                 .setAutoWidth(true);
 
-        grid.addComponentColumn(member -> {
+        actionsColumn = grid.addComponentColumn(member -> {
 
             Button editButton = new Button(t("Edit", "ویرایش"));
             styleButton(editButton);
@@ -274,11 +367,20 @@ public class MemberView extends VerticalLayout {
 
             deleteButton.addClickListener(event -> confirmDelete(member));
 
-            return new HorizontalLayout(editButton, deleteButton);
+            HorizontalLayout actions = new HorizontalLayout(
+                    editButton,
+                    deleteButton
+            );
+
+            actions.setSpacing(true);
+            actions.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+
+            return actions;
 
         }).setHeader(t("Actions", "عملیات"));
 
         grid.setWidthFull();
+        grid.setAllRowsVisible(false);
     }
 
     private void configureFields() {
@@ -338,6 +440,14 @@ public class MemberView extends VerticalLayout {
         Button cancelButton = new Button(t("Cancel", "لغو"));
         cancelButton.addClickListener(event -> memberDialog.close());
 
+        HorizontalLayout buttons = new HorizontalLayout(
+                saveButton,
+                cancelButton
+        );
+
+        buttons.setWidthFull();
+        buttons.setFlexWrap(FlexComponent.FlexWrap.WRAP);
+
         VerticalLayout form = new VerticalLayout(
                 heading,
                 nameField,
@@ -345,11 +455,16 @@ public class MemberView extends VerticalLayout {
                 phoneField,
                 membershipField,
                 statusField,
-                new HorizontalLayout(saveButton, cancelButton)
+                buttons
         );
 
-        form.setWidth("380px");
+        form.setWidthFull();
+        form.setPadding(true);
+        form.setSpacing(true);
 
+        memberDialog.setWidth("min(95vw, 420px)");
+        memberDialog.setMaxWidth("95vw");
+        memberDialog.removeAll();
         memberDialog.add(form);
         memberDialog.open();
     }
@@ -476,6 +591,7 @@ public class MemberView extends VerticalLayout {
                 new HorizontalLayout(confirmButton, cancelButton)
         );
 
+        confirmation.setWidth("min(95vw, 420px)");
         confirmation.open();
     }
 
