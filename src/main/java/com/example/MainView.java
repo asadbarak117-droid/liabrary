@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
@@ -36,11 +37,13 @@ public class MainView extends HorizontalLayout {
 
     private HorizontalLayout statisticsLayout;
     private HorizontalLayout actionsLayout;
+    private HorizontalLayout header;
 
     private Button toggleButton;
     private H1 dashboardTitle;
 
     private boolean sidebarOpen = false;
+    private boolean mobileLayout = false;
 
     private String accentColor = "#F47321";
     private String currentTheme = "Light";
@@ -91,9 +94,13 @@ public class MainView extends HorizontalLayout {
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
 
-        attachEvent.getUI().getPage()
-                .retrieveExtendedClientDetails(details ->
-                        applyResponsiveLayout(details.getWindowInnerWidth()));
+        UI ui = attachEvent.getUI();
+
+        ui.getPage().retrieveExtendedClientDetails(details ->
+                applyResponsiveLayout(details.getWindowInnerWidth()));
+
+        ui.getPage().addBrowserWindowResizeListener(event ->
+                applyResponsiveLayout(event.getWidth()));
     }
 
     private void applyResponsiveLayout(int screenWidth) {
@@ -102,15 +109,18 @@ public class MainView extends HorizontalLayout {
 
             // PHONE
 
+            mobileLayout = true;
             sidebarOpen = false;
+
             sidebar.setVisible(false);
-            sidebar.setWidth("250px");
+            sidebar.setWidth("260px");
 
             sidebar.getStyle()
                     .set("position", "fixed")
                     .set("top", "0")
                     .set("left", "0")
                     .set("height", "100vh")
+                    .set("width", "260px")
                     .set("z-index", "1000")
                     .set("box-shadow", "4px 0 15px rgba(0,0,0,0.2)");
 
@@ -118,38 +128,51 @@ public class MainView extends HorizontalLayout {
                     .set("padding", "14px")
                     .set("gap", "12px")
                     .set("width", "100%")
-                    .set("min-width", "0");
+                    .set("min-width", "0")
+                    .set("max-width", "100%");
 
             dashboardTitle.getStyle()
-                    .set("font-size", "23px");
+                    .set("font-size", screenWidth < 380 ? "19px" : "22px");
 
             toggleButton.setVisible(true);
 
-            setStatisticsColumns("calc(50% - 6px)");
+            setStatisticsColumns(
+                    screenWidth < 380 ? "100%" : "calc(50% - 6px)");
+
             setActionColumns("100%");
 
-            statisticsLayout.getStyle().set("gap", "12px");
-            actionsLayout.getStyle().set("gap", "10px");
+            statisticsLayout.getStyle()
+                    .set("gap", "12px");
+
+            actionsLayout.getStyle()
+                    .set("gap", "10px");
+
+            header.getStyle()
+                    .set("gap", "10px");
 
         } else if (screenWidth < 1024) {
 
             // TABLET
 
+            mobileLayout = false;
             sidebarOpen = true;
+
             sidebar.setVisible(true);
             sidebar.setWidth("210px");
 
             sidebar.getStyle()
                     .set("position", "relative")
+                    .set("width", "210px")
+                    .set("height", "100%")
                     .remove("top")
                     .remove("left")
-                    .remove("height")
                     .remove("z-index")
                     .remove("box-shadow");
 
             content.getStyle()
                     .set("padding", "20px")
-                    .set("gap", "16px");
+                    .set("gap", "16px")
+                    .set("min-width", "0");
 
             dashboardTitle.getStyle()
                     .set("font-size", "26px");
@@ -159,28 +182,35 @@ public class MainView extends HorizontalLayout {
             setStatisticsColumns("calc(50% - 8px)");
             setActionColumns("calc(50% - 8px)");
 
-            statisticsLayout.getStyle().set("gap", "16px");
-            actionsLayout.getStyle().set("gap", "12px");
+            statisticsLayout.getStyle()
+                    .set("gap", "16px");
+
+            actionsLayout.getStyle()
+                    .set("gap", "12px");
 
         } else {
 
             // DESKTOP
 
+            mobileLayout = false;
             sidebarOpen = true;
+
             sidebar.setVisible(true);
             sidebar.setWidth("250px");
 
             sidebar.getStyle()
                     .set("position", "relative")
+                    .set("width", "250px")
+                    .set("height", "100%")
                     .remove("top")
                     .remove("left")
-                    .remove("height")
                     .remove("z-index")
                     .remove("box-shadow");
 
             content.getStyle()
                     .set("padding", "30px")
-                    .set("gap", "20px");
+                    .set("gap", "20px")
+                    .set("min-width", "0");
 
             dashboardTitle.getStyle()
                     .set("font-size", "30px");
@@ -190,8 +220,11 @@ public class MainView extends HorizontalLayout {
             setStatisticsColumns("calc(25% - 12px)");
             setActionColumns("calc(33.333% - 8px)");
 
-            statisticsLayout.getStyle().set("gap", "16px");
-            actionsLayout.getStyle().set("gap", "16px");
+            statisticsLayout.getStyle()
+                    .set("gap", "16px");
+
+            actionsLayout.getStyle()
+                    .set("gap", "16px");
         }
     }
 
@@ -201,6 +234,8 @@ public class MainView extends HorizontalLayout {
                 component.getElement().getStyle()
                         .set("width", width)
                         .set("min-width", "0")
+                        .set("flex-grow", "0")
+                        .set("flex-shrink", "0")
                         .set("box-sizing", "border-box"));
     }
 
@@ -210,6 +245,8 @@ public class MainView extends HorizontalLayout {
                 component.getElement().getStyle()
                         .set("width", width)
                         .set("min-width", "0")
+                        .set("flex-grow", "0")
+                        .set("flex-shrink", "0")
                         .set("box-sizing", "border-box"));
     }
 
@@ -334,6 +371,11 @@ public class MainView extends HorizontalLayout {
 
         button.addClickListener(event ->
                 getUI().ifPresent(ui -> {
+                    if (mobileLayout) {
+                        sidebarOpen = false;
+                        sidebar.setVisible(false);
+                    }
+
                     if (route.isEmpty()) {
                         ui.navigate(MainView.class);
                     } else {
@@ -369,7 +411,8 @@ public class MainView extends HorizontalLayout {
                 .set("border-radius", "10px")
                 .set("font-size", "20px")
                 .set("border", "none")
-                .set("flex-shrink", "0");
+                .set("flex-shrink", "0")
+                .set("cursor", "pointer");
 
         toggleButton.setVisible(false);
 
@@ -385,10 +428,10 @@ public class MainView extends HorizontalLayout {
                 .set("color", textColor)
                 .set("font-size", "30px")
                 .set("margin", "0")
-                .set("overflow-wrap", "anywhere");
+                .set("overflow-wrap", "anywhere")
+                .set("min-width", "0");
 
-        HorizontalLayout header =
-                new HorizontalLayout(toggleButton, dashboardTitle);
+        header = new HorizontalLayout(toggleButton, dashboardTitle);
 
         header.setAlignItems(Alignment.CENTER);
         header.setSpacing(true);
@@ -396,7 +439,8 @@ public class MainView extends HorizontalLayout {
 
         header.getStyle()
                 .set("flex-wrap", "wrap")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0");
 
         Paragraph subtitle = new Paragraph(
                 t(
@@ -440,7 +484,8 @@ public class MainView extends HorizontalLayout {
 
         actionsLayout.getStyle()
                 .set("flex-wrap", "wrap")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0");
 
         Button booksButton = createActionButton(
                 t("Manage Books", "مدیریت کتاب‌ها"),
@@ -459,10 +504,6 @@ public class MainView extends HorizontalLayout {
                 membersButton,
                 borrowButton
         );
-
-        actionsLayout.setFlexGrow(1, booksButton);
-        actionsLayout.setFlexGrow(1, membersButton);
-        actionsLayout.setFlexGrow(1, borrowButton);
 
         content.add(
                 header,
@@ -503,7 +544,8 @@ public class MainView extends HorizontalLayout {
 
         statistics.getStyle()
                 .set("flex-wrap", "wrap")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0");
 
         VerticalLayout booksCard = createCard(
                 t("Total Books", "مجموع کتاب‌ها"),
@@ -532,11 +574,6 @@ public class MainView extends HorizontalLayout {
                 availableCard
         );
 
-        statistics.setFlexGrow(1, booksCard);
-        statistics.setFlexGrow(1, membersCard);
-        statistics.setFlexGrow(1, borrowedCard);
-        statistics.setFlexGrow(1, availableCard);
-
         return statistics;
     }
 
@@ -557,7 +594,7 @@ public class MainView extends HorizontalLayout {
 
         number.getStyle()
                 .set("color", accentColor)
-                .set("font-size", "30px")
+                .set("font-size", "27px")
                 .set("margin", "12px 0 0 0");
 
         VerticalLayout card = new VerticalLayout(heading, number);
@@ -569,7 +606,8 @@ public class MainView extends HorizontalLayout {
                 .set("background", cardBackground)
                 .set("border", "1px solid " + borderColor)
                 .set("border-radius", "14px")
-                .set("padding", "20px")
+                .set("padding", "16px")
+                .set("min-height", "110px")
                 .set("box-shadow", "0 4px 12px rgba(38,56,74,0.06)")
                 .set("box-sizing", "border-box")
                 .set("overflow", "hidden")
